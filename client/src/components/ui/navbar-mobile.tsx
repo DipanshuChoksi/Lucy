@@ -41,12 +41,6 @@ function NavbarMobile() {
                             My Library
                         </div>
                     </Link>
-                    <Link onClick={() => setIsOpen(false)} className={getLinkClasses('/queue')} href="/queue">
-                        <div className="flex items-center gap-sm">
-                            <span className="material-symbols-outlined text-[20px]">history</span>
-                            Recent
-                        </div>
-                    </Link>
                     <Link onClick={() => setIsOpen(false)} className={getLinkClasses('/reader')} href="/reader">
                         <div className="flex items-center gap-sm">
                             <span className="material-symbols-outlined text-[20px]">menu_book</span>

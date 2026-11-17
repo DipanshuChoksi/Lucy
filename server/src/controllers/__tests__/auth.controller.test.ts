@@ -1,22 +1,16 @@
 import { Request, Response } from 'express';
 import { getCsrfToken, register, login, googleCallback, logout, me } from '../auth.controller';
-import { prisma } from '../../lib/prisma';
-import argon2 from 'argon2';
+import { authService } from '../../services/auth.service';
 import * as csrfMiddleware from '../../middlewares/csrf.middleware';
 import * as authUtil from '../../utils/auth.util';
 
-jest.mock('../../lib/prisma', () => ({
-  prisma: {
-    user: {
-      findUnique: jest.fn(),
-      create: jest.fn(),
-    },
+jest.mock('../../services/auth.service', () => ({
+  authService: {
+    registerUser: jest.fn(),
+    loginUser: jest.fn(),
+    findUserByEmail: jest.fn(),
+    findUserById: jest.fn(),
   },
-}));
-
-jest.mock('argon2', () => ({
-  hash: jest.fn(),
-  verify: jest.fn(),
 }));
 
 jest.mock('../../middlewares/csrf.middleware', () => ({
@@ -48,7 +42,11 @@ describe('Auth Controller', () => {
     it('should generate and return csrf token', () => {
       (csrfMiddleware.generateToken as jest.Mock).mockReturnValue('test-token');
       getCsrfToken(mockReq as Request, mockRes as Response);
-      expect(mockRes.json).toHaveBeenCalledWith({ csrfToken: 'test-token' });
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: { csrfToken: 'test-token' },
+      });
     });
   });
 
@@ -56,34 +54,50 @@ describe('Auth Controller', () => {
     it('should return 400 if email or password missing', async () => {
       await register(mockReq as Request, mockRes as Response);
       expect(mockRes.status).toHaveBeenCalledWith(400);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'Email and password are required' });
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        error: 'Email and password are required',
+      });
     });
 
     it('should return 400 if password is too short', async () => {
       mockReq.body = { email: 'test@test.com', password: 'short' };
       await register(mockReq as Request, mockRes as Response);
       expect(mockRes.status).toHaveBeenCalledWith(400);
-      expect(mockRes.json).toHaveBeenCalledWith({ error: 'Password must be at least 8 characters long' });
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        error: 'Password must be at least 8 characters long',
+      });
     });
 
     it('should return 409 if user already exists', async () => {
       mockReq.body = { email: 'test@test.com', password: 'password123' };
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 1 });
+      const err: any = new Error('User already exists');
+      err.statusCode = 409;
+      (authService.registerUser as jest.Mock).mockRejectedValue(err);
+
       await register(mockReq as Request, mockRes as Response);
       expect(mockRes.status).toHaveBeenCalledWith(409);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        error: 'User already exists',
+      });
     });
 
     it('should register user and set cookie', async () => {
       mockReq.body = { email: 'test@test.com', password: 'password123' };
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
-      (argon2.hash as jest.Mock).mockResolvedValue('hashed');
-      (prisma.user.create as jest.Mock).mockResolvedValue({ id: 1, email: 'test@test.com' });
+      (authService.registerUser as jest.Mock).mockResolvedValue({ id: 1, email: 'test@test.com' });
 
       await register(mockReq as Request, mockRes as Response);
 
+      expect(authService.registerUser).toHaveBeenCalledWith('test@test.com', 'password123');
       expect(authUtil.setTokenCookie).toHaveBeenCalledWith(mockRes, 1);
       expect(mockRes.status).toHaveBeenCalledWith(201);
-      expect(mockRes.json).toHaveBeenCalledWith({ id: 1, email: 'test@test.com' });
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        message: 'User registered successfully',
+        data: { id: 1, email: 'test@test.com' },
+      });
     });
   });
 
@@ -91,30 +105,39 @@ describe('Auth Controller', () => {
     it('should return 400 if email or password missing', async () => {
       await login(mockReq as Request, mockRes as Response);
       expect(mockRes.status).toHaveBeenCalledWith(400);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        error: 'Email and password are required',
+      });
     });
 
-    it('should return 401 on invalid credentials (user not found)', async () => {
+    it('should return 401 on invalid credentials (user not found or invalid password)', async () => {
       mockReq.body = { email: 'test@test.com', password: 'password123' };
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
-      await login(mockReq as Request, mockRes as Response);
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-    });
+      const err: any = new Error('Invalid credentials');
+      err.statusCode = 401;
+      (authService.loginUser as jest.Mock).mockRejectedValue(err);
 
-    it('should return 401 on invalid password', async () => {
-      mockReq.body = { email: 'test@test.com', password: 'password123' };
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ passwordHash: 'hash' });
-      (argon2.verify as jest.Mock).mockResolvedValue(false);
       await login(mockReq as Request, mockRes as Response);
       expect(mockRes.status).toHaveBeenCalledWith(401);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: false,
+        error: 'Invalid credentials',
+      });
     });
 
     it('should login user and set cookie', async () => {
       mockReq.body = { email: 'test@test.com', password: 'password123' };
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 1, email: 'test@test.com', passwordHash: 'hash' });
-      (argon2.verify as jest.Mock).mockResolvedValue(true);
+      (authService.loginUser as jest.Mock).mockResolvedValue({ id: 1, email: 'test@test.com' });
+
       await login(mockReq as Request, mockRes as Response);
+      expect(authService.loginUser).toHaveBeenCalledWith('test@test.com', 'password123');
       expect(authUtil.setTokenCookie).toHaveBeenCalledWith(mockRes, 1);
-      expect(mockRes.json).toHaveBeenCalledWith({ id: 1, email: 'test@test.com' });
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        message: 'Login successful',
+        data: { id: 1, email: 'test@test.com' },
+      });
     });
   });
 
@@ -136,7 +159,12 @@ describe('Auth Controller', () => {
     it('should clear cookie', () => {
       logout(mockReq as Request, mockRes as Response);
       expect(mockRes.clearCookie).toHaveBeenCalledWith('auth_token');
-      expect(mockRes.json).toHaveBeenCalledWith({ message: 'Logged out' });
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        message: 'Logged out',
+        data: null,
+      });
     });
   });
 
@@ -144,7 +172,11 @@ describe('Auth Controller', () => {
     it('should return user info', () => {
       (mockReq as any).user = { id: 1, email: 'test@test.com' };
       me(mockReq as Request, mockRes as Response);
-      expect(mockRes.json).toHaveBeenCalledWith({ id: 1, email: 'test@test.com' });
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: { id: 1, email: 'test@test.com' },
+      });
     });
   });
 });

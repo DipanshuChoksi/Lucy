@@ -32,10 +32,6 @@ function NavbarDesktop() {
           <span className={getIconClasses('/')} data-icon="library_books">library_books</span>
           <span className="font-label-md text-label-md">My Library</span>
         </Link>
-        <Link className={getLinkClasses('/queue')} href="/queue">
-          <span className={getIconClasses('/queue')} data-icon="history">history</span>
-          <span className="font-label-md text-label-md">Recent</span>
-        </Link>
         <Link className={getLinkClasses('/reader')} href="/reader">
           <span className={getIconClasses('/reader')} data-icon="menu_book">menu_book</span>
           <span className="font-label-md text-label-md">Reader</span>

@@ -5,28 +5,24 @@ import { getCsrfToken, googleCallback, login, logout, me, register } from '../co
 
 const router = Router();
 
-// Configure Google Strategy
-passport.use(googleStrategy);
-
-router.get('/csrf-token', getCsrfToken);
 
 router.post('/register', register);
-
+router.get('/csrf-token', getCsrfToken);
 router.post('/login', login);
+router.post('/logout', logout);
+router.get('/me', authenticateToken, me);
+
+// Configure Google Strategy
+passport.use(googleStrategy);
 
 router.get(
   '/google',
   passport.authenticate('google', { scope: ['profile', 'email'], session: false })
 );
-
 router.get(
   '/google/callback',
   passport.authenticate('google', { session: false, failureRedirect: process.env.FRONTEND_URL ? `${process.env.FRONTEND_URL}/login` : 'http://localhost:3000/login' }),
   googleCallback
 );
-
-router.post('/logout', logout);
-
-router.get('/me', authenticateToken, me);
 
 export default router;
