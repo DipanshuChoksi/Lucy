@@ -17,7 +17,7 @@ export function NoteContentRenderer({ content }: NoteContentRendererProps) {
 
   if (typeof content === 'object') {
     return (
-      <div className="space-y-12">
+      <div className="space-y-6">
         {SECTION_KEYS.map((key) => {
           const section = content[key];
           if (!section) return null;
@@ -25,12 +25,14 @@ export function NoteContentRenderer({ content }: NoteContentRendererProps) {
           return (
             <div
               key={key}
-              className="prose prose-sm md:prose-lg prose-p:leading-snug prose-li:leading-snug md:prose-p:leading-relaxed md:prose-li:leading-relaxed dark:prose-invert max-w-none prose-headings:font-display prose-a:text-primary border border-outline-variant p-6 rounded-2xl bg-surface"
+              className="bg-surface-1 border border-hairline rounded-lg p-6 md:p-8"
             >
-              <h2 className="mb-6 pb-2 border-b border-outline-variant text-on-surface">
+              <h2 className="text-card-title text-ink font-semibold mb-4 pb-3 border-b border-hairline">
                 {section.title}
               </h2>
-              <ReactMarkdown>{section.content}</ReactMarkdown>
+              <div className="prose prose-invert max-w-none text-ink-muted text-body-sm leading-relaxed prose-headings:text-ink prose-headings:font-display prose-headings:tracking-tight prose-a:text-primary hover:prose-a:text-primary-hover prose-code:font-mono prose-code:text-ink prose-code:bg-surface-2 prose-code:border prose-code:border-hairline prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-xs prose-pre:bg-surface-2 prose-pre:border prose-pre:border-hairline">
+                <ReactMarkdown>{section.content}</ReactMarkdown>
+              </div>
             </div>
           );
         })}
@@ -39,11 +41,12 @@ export function NoteContentRenderer({ content }: NoteContentRendererProps) {
   }
 
   return (
-    <div className="prose prose-sm md:prose-lg prose-p:leading-snug prose-li:leading-snug md:prose-p:leading-relaxed md:prose-li:leading-relaxed dark:prose-invert max-w-none prose-headings:font-display prose-a:text-primary">
-      <ReactMarkdown>
-        {typeof content === 'string' ? content : 'Invalid content format'}
-      </ReactMarkdown>
+    <div className="bg-surface-1 border border-hairline rounded-lg p-6 md:p-8">
+      <div className="prose prose-invert max-w-none text-ink-muted text-body-sm leading-relaxed prose-headings:text-ink prose-headings:font-display prose-headings:tracking-tight prose-a:text-primary hover:prose-a:text-primary-hover prose-code:font-mono prose-code:text-ink prose-code:bg-surface-2 prose-code:border prose-code:border-hairline prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-xs prose-pre:bg-surface-2 prose-pre:border prose-pre:border-hairline">
+        <ReactMarkdown>
+          {typeof content === 'string' ? content : 'Invalid content format'}
+        </ReactMarkdown>
+      </div>
     </div>
   );
 }
-

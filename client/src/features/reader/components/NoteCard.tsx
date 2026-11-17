@@ -13,44 +13,50 @@ export function NoteCard({ note, onRename, onDelete }: NoteCardProps) {
   return (
     <Link
       href={`/reader/${note.id}`}
-      className="relative overflow-hidden border rounded-2xl p-lg cursor-pointer transition-all duration-300 ease-out flex flex-col justify-between min-h-[140px] group bg-surface hover:bg-surface-container-high border-outline-variant hover:border-primary/50 text-on-surface hover:-translate-y-1 hover:shadow-lg"
+      className="relative bg-surface-1 hover:bg-surface-2 border border-hairline hover:border-hairline-strong rounded-lg p-5 cursor-pointer transition-all duration-150 flex flex-col justify-between min-h-[140px] group"
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-      <div className="relative z-10">
-        <div className="flex justify-between items-center mb-md">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center transition-colors bg-surface-container-high text-secondary group-hover:bg-primary/10 group-hover:text-primary">
-            <span className="material-symbols-outlined text-[20px]">
-              {note.storageType === 'GITHUB' ? 'folder_data' : 'cloud'}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="font-label-sm text-[10px] tracking-wider uppercase px-2.5 py-1 rounded-full border transition-colors border-outline-variant text-on-surface-variant group-hover:border-primary/30 group-hover:text-primary">
-              {note.storageType}
-            </span>
-            <button
-              onClick={(e) => onRename(e, note.id, note.filename)}
-              className="text-primary/70 hover:text-primary hover:bg-primary/10 p-1.5 rounded-full transition-colors"
-              title="Rename note"
-            >
-              <span className="material-symbols-outlined text-[18px]">edit</span>
-            </button>
-            <button
-              onClick={(e) => onDelete(e, note.id)}
-              className="text-error/70 hover:text-error hover:bg-error/10 p-1.5 rounded-full transition-colors"
-              title="Delete note"
-            >
-              <span className="material-symbols-outlined text-[18px]">delete</span>
-            </button>
-          </div>
+      <div className="flex justify-between items-center mb-3">
+        <div className="w-7 h-7 rounded-md flex items-center justify-center bg-surface-2 border border-hairline text-ink-subtle group-hover:text-primary transition-colors">
+          <span className="material-symbols-outlined text-[16px]">
+            {note.storageType === 'GITHUB' ? 'folder' : 'cloud'}
+          </span>
         </div>
+        <div className="flex items-center gap-1.5">
+          <span className="text-caption font-mono uppercase px-2 py-0.5 rounded-xs bg-surface-2 border border-hairline text-ink-subtle">
+            {note.storageType}
+          </span>
+          <button
+            onClick={(e) => onRename(e, note.id, note.filename)}
+            className="text-ink-tertiary hover:text-ink hover:bg-surface-3 p-1 rounded-xs transition-colors"
+            title="Rename note"
+          >
+            <span className="material-symbols-outlined text-[16px]">edit</span>
+          </button>
+          <button
+            onClick={(e) => onDelete(e, note.id)}
+            className="text-ink-tertiary hover:text-red-400 hover:bg-surface-3 p-1 rounded-xs transition-colors"
+            title="Delete note"
+          >
+            <span className="material-symbols-outlined text-[16px]">delete</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1">
         <h3
-          className="font-headline-sm text-body-lg font-semibold leading-snug line-clamp-3"
+          className="text-body text-ink font-medium leading-snug line-clamp-2 group-hover:text-ink"
           title={note.filename}
         >
           {displayName}
         </h3>
       </div>
+
+      <div className="mt-3 pt-2.5 border-t border-hairline flex items-center justify-between text-caption text-ink-tertiary">
+        <span className="font-mono">.md</span>
+        <span className="material-symbols-outlined text-[16px] text-ink-tertiary group-hover:text-primary transition-colors">
+          arrow_forward
+        </span>
+      </div>
     </Link>
   );
 }
-

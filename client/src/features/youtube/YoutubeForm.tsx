@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Video, Loader2, CheckCircle2, PlaySquare, HardDrive, Cloud } from 'lucide-react';
 import { apiFetch } from '@/src/lib/api';
 
@@ -12,9 +12,10 @@ export const YoutubeForm: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState('');
   const [storageProvider, setStorageProvider] = useState('GITHUB');
 
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!youtubeLink.trim()) return;
+
     setIsProcessing(true);
     setProcessSuccess(false);
     setErrorMessage('');
@@ -43,7 +44,6 @@ export const YoutubeForm: React.FC = () => {
       setSuccessMessage(data.message || 'Successfully processed video!');
       setYoutubeLink('');
 
-      // Clear success feedback after 5 seconds
       setTimeout(() => {
         setProcessSuccess(false);
         setSuccessMessage('');
@@ -56,79 +56,97 @@ export const YoutubeForm: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <label htmlFor="youtube-link" className="font-medium text-sm text-text-main flex items-center gap-2">
-          <Video size={16} className="text-text-muted" aria-hidden="true" />
-          YouTube Video Link
-        </label>
-        <input
-          id="youtube-link"
-          type="url"
-          required
-          value={youtubeLink}
-          onChange={(e) => setYoutubeLink(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSubmit(e as any);
-          }}
-          aria-describedby="youtube-hint"
-          className="min-h-[44px] border border-border-main rounded-md px-3 py-2 bg-bg-surface text-text-main outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors"
-          placeholder="https://www.youtube.com/watch?v=..."
-        />
-        {errorMessage && (
-          <p className="text-sm text-red-500 mt-1" role="alert">{errorMessage}</p>
-        )}
-        {successMessage && (
-          <p className="text-sm text-green-500 mt-1" role="status">{successMessage}</p>
-        )}
-        <p id="youtube-hint" className="text-xs text-text-muted mt-1">Paste the full URL to extract transcript and summarize.</p>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <span className="font-medium text-sm text-text-main">Storage Target</span>
-        <div className="flex gap-4">
-          <label className={`flex items-center gap-2 cursor-pointer p-3 border rounded-md transition-colors ${storageProvider === 'GITHUB' ? 'border-primary bg-primary/5 text-primary' : 'border-border-main text-text-muted hover:bg-bg-surface-hover'}`}>
-            <input
-              type="radio"
-              name="storageProvider"
-              value="GITHUB"
-              className="hidden"
-              checked={storageProvider === 'GITHUB'}
-              onChange={(e) => setStorageProvider(e.target.value)}
-            />
-            <HardDrive size={18} />
-            <span className="font-medium text-sm">GitHub</span>
-          </label>
-          <label className={`flex items-center gap-2 cursor-pointer p-3 border rounded-md transition-colors ${storageProvider === 'S3' ? 'border-primary bg-primary/5 text-primary' : 'border-border-main text-text-muted hover:bg-bg-surface-hover'}`}>
-            <input
-              type="radio"
-              name="storageProvider"
-              value="S3"
-              className="hidden"
-              checked={storageProvider === 'S3'}
-              onChange={(e) => setStorageProvider(e.target.value)}
-            />
-            <Cloud size={18} />
-            <span className="font-medium text-sm">AWS S3</span>
-          </label>
+    <div className="bg-surface-1 border border-hairline rounded-lg p-6">
+      <div className="flex flex-col gap-6">
+        <div>
+          <span className="text-eyebrow text-ink-subtle uppercase tracking-wider block mb-1">
+            Ingest Knowledge
+          </span>
+          <h2 className="text-headline text-ink">Process YouTube Stream</h2>
+          <p className="text-body-sm text-ink-subtle mt-1">
+            Extract transcripts, synthesize insights, and archive directly into your vault.
+          </p>
         </div>
-      </div>
 
-      <button
-        type="button"
-        onClick={handleSubmit as any}
-        className={`mt-4 flex items-center justify-center gap-2 text-bg-surface font-bold py-3 px-4 rounded-md cursor-pointer transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:cursor-not-allowed ${processSuccess ? 'bg-green-600 hover:bg-green-700' : 'bg-primary hover:bg-secondary disabled:opacity-70'
+        <div className="flex flex-col gap-2">
+          <label htmlFor="youtube-link" className="text-button text-ink-muted flex items-center gap-2">
+            <Video size={15} className="text-ink-subtle" aria-hidden="true" />
+            YouTube Video URL
+          </label>
+          <input
+            id="youtube-link"
+            type="url"
+            required
+            value={youtubeLink}
+            onChange={(e) => setYoutubeLink(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') handleSubmit(e as any);
+            }}
+            aria-describedby="youtube-hint"
+            className="w-full bg-surface-2 border border-hairline text-ink rounded-md px-3.5 py-2 text-body placeholder:text-ink-tertiary outline-none focus:border-primary-focus focus:ring-1 focus:ring-primary-focus transition-colors"
+            placeholder="https://www.youtube.com/watch?v=..."
+          />
+          {errorMessage && (
+            <p className="text-caption text-red-400 mt-1" role="alert">{errorMessage}</p>
+          )}
+          {successMessage && (
+            <p className="text-caption text-semantic-success mt-1" role="status">{successMessage}</p>
+          )}
+          <p id="youtube-hint" className="text-caption text-ink-tertiary">
+            Full watch URL or share link to extract transcript and generate engineering takeaways.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          <span className="text-button text-ink-muted">Storage Target</span>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setStorageProvider('GITHUB')}
+              className={`flex-1 flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border text-button transition-all cursor-pointer ${
+                storageProvider === 'GITHUB'
+                  ? 'bg-surface-2 border-hairline-strong text-ink'
+                  : 'bg-canvas border-hairline text-ink-subtle hover:text-ink hover:bg-surface-2'
+              }`}
+            >
+              <HardDrive size={16} className={storageProvider === 'GITHUB' ? 'text-primary' : 'text-ink-tertiary'} />
+              <span>GitHub (Vault)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setStorageProvider('S3')}
+              className={`flex-1 flex items-center gap-2.5 px-3.5 py-2.5 rounded-md border text-button transition-all cursor-pointer ${
+                storageProvider === 'S3'
+                  ? 'bg-surface-2 border-hairline-strong text-ink'
+                  : 'bg-canvas border-hairline text-ink-subtle hover:text-ink hover:bg-surface-2'
+              }`}
+            >
+              <Cloud size={16} className={storageProvider === 'S3' ? 'text-primary' : 'text-ink-tertiary'} />
+              <span>AWS S3</span>
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleSubmit as any}
+          disabled={isProcessing}
+          className={`mt-2 flex items-center justify-center gap-2 text-button rounded-md px-4 py-2 cursor-pointer transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-focus disabled:opacity-50 disabled:cursor-not-allowed ${
+            processSuccess
+              ? 'bg-semantic-success text-on-primary'
+              : 'bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary'
           }`}
-      >
-        {isProcessing ? (
-          <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-        ) : processSuccess ? (
-          <CheckCircle2 size={18} aria-hidden="true" />
-        ) : (
-          <PlaySquare size={18} aria-hidden="true" />
-        )}
-        {isProcessing ? 'Processing...' : processSuccess ? 'Processed!' : 'Process Video'}
-      </button>
+        >
+          {isProcessing ? (
+            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+          ) : processSuccess ? (
+            <CheckCircle2 size={16} aria-hidden="true" />
+          ) : (
+            <PlaySquare size={16} aria-hidden="true" />
+          )}
+          <span>{isProcessing ? 'Processing video...' : processSuccess ? 'Processed' : 'Process Video'}</span>
+        </button>
+      </div>
     </div>
   );
 };

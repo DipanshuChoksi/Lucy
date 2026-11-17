@@ -10,7 +10,7 @@ export default function MainLayout({
 }) {
   return (
     <UserProvider>
-      <div className="bg-background text-on-background min-h-screen flex flex-col md:flex-row antialiased">
+      <div className="bg-canvas text-ink min-h-screen flex flex-col md:flex-row antialiased">
         {/* SideNavBar (Desktop) */}
         <NavbarDesktop />
         {/* TopAppBar (Mobile) */}

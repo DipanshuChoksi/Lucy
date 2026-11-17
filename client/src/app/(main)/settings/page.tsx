@@ -1,17 +1,11 @@
-import React from 'react';
-import { SettingsForm } from '../../../features/settings/SettingsForm';
+import { SettingsHeader } from '@/src/features/settings/components/SettingsHeader';
+import { SettingsForm } from '@/src/features/settings/SettingsForm';
 
 export default function Settings() {
   return (
-    <main className="flex-1 md:ml-64 w-full flex items-center justify-center p-md sm:p-xl overflow-x-hidden">
-      <div className="w-full max-w-2xl p-md sm:p-xl bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant">
-        <div className="mb-xl text-center">
-          <h1 className="font-display text-headline-lg sm:text-display text-on-background mb-xs">Developer Settings</h1>
-          <p className="font-body-md sm:font-body-lg text-body-md sm:text-body-lg text-on-surface-variant">
-            Manage your storage.
-          </p>
-        </div>
-
+    <main className="flex-1 md:ml-60 w-full flex justify-center p-6 sm:p-10 bg-canvas min-h-screen">
+      <div className="w-full max-w-2xl bg-surface-1 rounded-lg border border-hairline p-6 sm:p-8 h-fit">
+        <SettingsHeader />
         <section>
           <SettingsForm />
         </section>

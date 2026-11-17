@@ -6,66 +6,83 @@ import { useState } from 'react';
 import { useUser } from '@/src/context/UserContext';
 
 function NavbarMobile() {
-    const pathname = usePathname();
-    const [isOpen, setIsOpen] = useState(false);
-    const { logout } = useUser();
+  const pathname = usePathname();
+  const [isOpen, setIsOpen] = useState(false);
+  const { logout } = useUser();
 
-    if (pathname.startsWith('/reader/') && pathname !== '/reader') {
-        return null;
-    }
+  if (pathname.startsWith('/reader/') && pathname !== '/reader') {
+    return null;
+  }
 
-    const getLinkClasses = (path: string) => {
-        const isActive = pathname === path || (path !== '/' && pathname.startsWith(path));
-        return `font-label-md text-label-md transition-colors cursor-pointer block py-sm px-sm rounded-lg ${isActive
-            ? 'bg-secondary-container text-on-secondary-container font-bold'
-            : 'text-on-surface-variant hover:bg-surface-container-highest'
-            }`;
-    };
+  const getLinkClasses = (path: string) => {
+    const isActive = pathname === path || (path !== '/' && pathname.startsWith(path));
+    return `text-button transition-colors cursor-pointer block py-2 px-3 rounded-md ${
+      isActive
+        ? 'bg-surface-2 text-ink font-medium border border-hairline'
+        : 'text-ink-subtle hover:text-ink hover:bg-surface-1'
+    }`;
+  };
 
-    return (
-        <header className="md:hidden w-full bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-40">
-            <div className="flex justify-between items-center px-sm py-sm">
-                <div className="flex items-center gap-sm">
-                    <button onClick={() => setIsOpen(!isOpen)} className="text-on-surface flex items-center justify-center w-10 h-10 rounded-full hover:bg-surface-container-highest transition-colors">
-                        <span className="material-symbols-outlined text-[24px]">{isOpen ? 'close' : 'menu'}</span>
-                    </button>
-                    <h1 className="font-display text-headline-md font-bold text-primary">Lucy</h1>
-                </div>
+  return (
+    <header className="md:hidden w-full bg-canvas border-b border-hairline sticky top-0 z-40">
+      <div className="flex justify-between items-center px-4 h-14">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="text-ink-subtle hover:text-ink flex items-center justify-center w-8 h-8 rounded-md hover:bg-surface-1 transition-colors"
+            aria-label="Toggle navigation menu"
+          >
+            <span className="material-symbols-outlined text-[20px]">
+              {isOpen ? 'close' : 'menu'}
+            </span>
+          </button>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded-[4px] bg-primary flex items-center justify-center">
+              <div className="w-1.5 h-1.5 rounded-[1px] bg-canvas transform rotate-45" />
             </div>
+            <h1 className="font-display text-base font-semibold tracking-[-0.3px] text-ink">
+              Lucy
+            </h1>
+          </div>
+        </div>
+      </div>
 
-            {isOpen && (
-                <div className="px-sm pb-md flex flex-col gap-xs border-t border-outline-variant pt-sm bg-surface-container-lowest absolute w-full shadow-lg">
-                    <Link onClick={() => setIsOpen(false)} className={getLinkClasses('/')} href="/">
-                        <div className="flex items-center gap-sm">
-                            <span className="material-symbols-outlined text-[20px]">library_books</span>
-                            My Library
-                        </div>
-                    </Link>
-                    <Link onClick={() => setIsOpen(false)} className={getLinkClasses('/reader')} href="/reader">
-                        <div className="flex items-center gap-sm">
-                            <span className="material-symbols-outlined text-[20px]">menu_book</span>
-                            Reader
-                        </div>
-                    </Link>
-                    <Link onClick={() => setIsOpen(false)} className={getLinkClasses('/settings')} href="/settings">
-                        <div className="flex items-center gap-sm">
-                            <span className="material-symbols-outlined text-[20px]">settings</span>
-                            Settings
-                        </div>
-                    </Link>
-                    <div className="mt-2 border-t border-outline-variant pt-2">
-                        <button
-                            onClick={() => { setIsOpen(false); logout(); }}
-                            className="font-label-md text-label-md transition-colors cursor-pointer w-full text-left flex items-center gap-sm py-sm px-sm rounded-lg text-on-surface-variant hover:bg-surface-container-highest"
-                        >
-                            <span className="material-symbols-outlined text-[20px]">logout</span>
-                            Logout
-                        </button>
-                    </div>
-                </div>
-            )}
-        </header>
-    )
+      {isOpen && (
+        <div className="px-4 pb-4 flex flex-col gap-1 border-t border-hairline pt-2 bg-canvas absolute w-full shadow-2xl">
+          <Link onClick={() => setIsOpen(false)} className={getLinkClasses('/')} href="/">
+            <div className="flex items-center gap-2.5">
+              <span className="material-symbols-outlined text-[18px]">library_books</span>
+              My Library
+            </div>
+          </Link>
+          <Link onClick={() => setIsOpen(false)} className={getLinkClasses('/reader')} href="/reader">
+            <div className="flex items-center gap-2.5">
+              <span className="material-symbols-outlined text-[18px]">menu_book</span>
+              Reader
+            </div>
+          </Link>
+          <Link onClick={() => setIsOpen(false)} className={getLinkClasses('/settings')} href="/settings">
+            <div className="flex items-center gap-2.5">
+              <span className="material-symbols-outlined text-[18px]">settings</span>
+              Settings
+            </div>
+          </Link>
+          <div className="mt-2 border-t border-hairline pt-2">
+            <button
+              onClick={() => {
+                setIsOpen(false);
+                logout();
+              }}
+              className="text-button transition-colors cursor-pointer w-full text-left flex items-center gap-2.5 py-2 px-3 rounded-md text-ink-subtle hover:text-ink hover:bg-surface-1"
+            >
+              <span className="material-symbols-outlined text-[18px]">logout</span>
+              Logout
+            </button>
+          </div>
+        </div>
+      )}
+    </header>
+  );
 }
 
 export default NavbarMobile;

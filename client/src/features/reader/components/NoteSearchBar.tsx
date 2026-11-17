@@ -10,26 +10,28 @@ export function NoteSearchBar({
   totalNotes,
 }: NoteSearchBarProps) {
   return (
-    <header className="mb-lg flex flex-col gap-4">
+    <header className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-headline-md text-on-background mb-xs">Your Notes</h1>
-        <p className="font-body-sm text-on-surface-variant">
-          {totalNotes} notes found across your storage.
+        <span className="text-eyebrow text-ink-subtle uppercase tracking-wider block mb-1">
+          Vault Archive
+        </span>
+        <h1 className="text-headline text-ink">Your Notes</h1>
+        <p className="text-body-sm text-ink-subtle mt-0.5">
+          {totalNotes} {totalNotes === 1 ? 'document' : 'documents'} synced across storage targets
         </p>
       </div>
-      <div className="relative w-full max-w-md min-w-[300px] sm:min-w-[400px]">
-        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">
+      <div className="relative w-full sm:w-80">
+        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none text-[18px]">
           search
         </span>
         <input
           type="text"
-          placeholder="Search notes by title..."
+          placeholder="Filter notes..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full min-h-[48px] pl-10 pr-4 py-2 rounded-xl border border-outline-variant bg-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all text-on-surface"
+          className="w-full bg-surface-1 border border-hairline text-ink placeholder:text-ink-tertiary rounded-md pl-9 pr-3.5 py-2 text-body-sm outline-none focus:border-primary-focus focus:ring-1 focus:ring-primary-focus transition-colors"
         />
       </div>
     </header>
   );
 }
-

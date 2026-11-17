@@ -15,20 +15,22 @@ export default function NoteDetailPage() {
       : undefined;
 
   return (
-    <main className="flex-1 flex flex-col md:ml-64 min-h-screen relative bg-background">
-      <section className="flex-1 bg-background flex flex-col relative">
+    <main className="flex-1 flex flex-col md:ml-60 min-h-screen bg-canvas">
+      <section className="flex-1 bg-canvas flex flex-col relative">
         <NoteDetailHeader title={title} />
 
-        <div className="p-md lg:p-xl max-w-4xl w-full mx-auto pb-32">
+        <div className="p-6 lg:p-10 max-w-4xl w-full mx-auto pb-32">
           {loading ? (
-            <div className="flex flex-col items-center justify-center h-64 text-on-surface-variant gap-md">
-              <span className="material-symbols-outlined animate-spin text-[32px]">
+            <div className="flex flex-col items-center justify-center h-64 text-ink-subtle gap-3">
+              <span className="material-symbols-outlined animate-spin text-[28px]">
                 progress_activity
               </span>
-              <p className="font-body-lg">Loading markdown content...</p>
+              <p className="text-body-sm">Loading markdown content...</p>
             </div>
           ) : error ? (
-            <div className="text-center text-error mt-xl">{error}</div>
+            <div className="text-center text-red-400 mt-12 bg-surface-1 border border-hairline p-6 rounded-lg">
+              {error}
+            </div>
           ) : (
             <NoteContentRenderer content={noteContent} />
           )}
