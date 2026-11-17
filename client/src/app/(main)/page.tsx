@@ -20,9 +20,10 @@ export default function Dashboard() {
       try {
         const response = await apiFetch(`/api/notes`);
         if (response.ok) {
-          const data = await response.json();
+          const resData = await response.json();
+          const notesList = resData?.data?.notes || resData?.notes || [];
           // Take the top 3 most recent notes
-          setRecentNotes((data.notes || []).slice(0, 3));
+          setRecentNotes(notesList.slice(0, 3));
         }
       } catch (error) {
         console.error('Failed to load recent notes', error);

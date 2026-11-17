@@ -1,29 +1,16 @@
 import { Request, Response } from 'express';
 import { notesController } from '../notes.controller';
-import { prisma } from '../../lib/prisma';
-import { settingsService } from '../../services/settings.service';
-import { GitHubStorageAdapter } from '../../services/storage/github.adapter';
-import { S3StorageAdapter } from '../../services/storage/s3.adapter';
+import { notesService } from '../../services/notes.service';
+import { AppError } from '../../errors/app-error';
 
-jest.mock('../../lib/prisma', () => ({
-  prisma: {
-    user: {
-      findUnique: jest.fn(),
-    },
-    file: {
-      findUnique: jest.fn(),
-    },
+jest.mock('../../services/notes.service', () => ({
+  notesService: {
+    getNotesList: jest.fn(),
+    getNoteContent: jest.fn(),
+    deleteNote: jest.fn(),
+    renameNote: jest.fn(),
   },
 }));
-
-jest.mock('../../services/settings.service', () => ({
-  settingsService: {
-    getSettings: jest.fn(),
-  },
-}));
-
-jest.mock('../../services/storage/github.adapter');
-jest.mock('../../services/storage/s3.adapter');
 
 describe('Notes Controller', () => {
   let mockReq: Partial<Request>;
@@ -33,6 +20,8 @@ describe('Notes Controller', () => {
     mockReq = {
       query: {},
       params: {},
+      body: {},
+      user: undefined,
     };
     mockRes = {
       json: jest.fn(),
@@ -42,86 +31,113 @@ describe('Notes Controller', () => {
   });
 
   describe('getNotesList', () => {
-    it('should return 400 if email is missing', async () => {
+    it('should return 401 if user/email is missing', async () => {
       await notesController.getNotesList(mockReq as Request, mockRes as Response);
-      expect(mockRes.status).toHaveBeenCalledWith(400);
+      expect(mockRes.status).toHaveBeenCalledWith(401);
     });
 
     it('should return 404 if user not found', async () => {
       mockReq.query = { email: 'test@test.com' };
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      (notesService.getNotesList as jest.Mock).mockRejectedValue(new AppError('User not found.', 404));
+
       await notesController.getNotesList(mockReq as Request, mockRes as Response);
       expect(mockRes.status).toHaveBeenCalledWith(404);
+      expect(mockRes.json).toHaveBeenCalledWith(
+        expect.objectContaining({ success: false, error: 'User not found.' })
+      );
     });
 
     it('should return notes if user is found', async () => {
       mockReq.query = { email: 'test@test.com' };
-      const user = { files: [{ id: 1, title: 'Note 1' }] };
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(user);
+      const files = [{ id: 1, title: 'Note 1' }];
+      (notesService.getNotesList as jest.Mock).mockResolvedValue(files);
+
       await notesController.getNotesList(mockReq as Request, mockRes as Response);
-      expect(mockRes.json).toHaveBeenCalledWith({ notes: user.files });
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: { notes: files },
+      });
     });
   });
 
   describe('getNoteContent', () => {
-    it('should return 400 if email or id missing', async () => {
+    it('should return 401 if email missing', async () => {
+      mockReq.params = { id: '1' };
+      await notesController.getNoteContent(mockReq as Request, mockRes as Response);
+      expect(mockRes.status).toHaveBeenCalledWith(401);
+    });
+
+    it('should return 400 if id is missing or invalid', async () => {
+      mockReq.query = { email: 'test@test.com' };
+      mockReq.params = { id: 'invalid' };
       await notesController.getNoteContent(mockReq as Request, mockRes as Response);
       expect(mockRes.status).toHaveBeenCalledWith(400);
     });
 
-    it('should return 404 if user settings not found', async () => {
+    it('should return 404 if note not found', async () => {
       mockReq.query = { email: 'test@test.com' };
       mockReq.params = { id: '1' };
-      (settingsService.getSettings as jest.Mock).mockResolvedValue(null);
+      (notesService.getNoteContent as jest.Mock).mockRejectedValue(new AppError('File not found.', 404));
+
       await notesController.getNoteContent(mockReq as Request, mockRes as Response);
       expect(mockRes.status).toHaveBeenCalledWith(404);
     });
 
-    it('should return 404 if file not found or unauthorized', async () => {
+    it('should get note content successfully', async () => {
       mockReq.query = { email: 'test@test.com' };
       mockReq.params = { id: '1' };
-      (settingsService.getSettings as jest.Mock).mockResolvedValue({ id: 1 });
-      (prisma.file.findUnique as jest.Mock).mockResolvedValue(null);
+      (notesService.getNoteContent as jest.Mock).mockResolvedValue('markdown content');
+
       await notesController.getNoteContent(mockReq as Request, mockRes as Response);
-      expect(mockRes.status).toHaveBeenCalledWith(404);
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: { content: 'markdown content' },
+      });
+    });
+  });
+
+  describe('deleteNote', () => {
+    it('should delete note successfully', async () => {
+      mockReq.query = { email: 'test@test.com' };
+      mockReq.params = { id: '1' };
+      (notesService.deleteNote as jest.Mock).mockResolvedValue(undefined);
+
+      await notesController.deleteNote(mockReq as Request, mockRes as Response);
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        message: 'Note deleted successfully.',
+      });
+    });
+  });
+
+  describe('renameNote', () => {
+    it('should return 400 if newFilename is missing', async () => {
+      mockReq.query = { email: 'test@test.com' };
+      mockReq.params = { id: '1' };
+      mockReq.body = {};
+
+      await notesController.renameNote(mockReq as Request, mockRes as Response);
+      expect(mockRes.status).toHaveBeenCalledWith(400);
     });
 
-    it('should get note content from GITHUB', async () => {
+    it('should rename note successfully', async () => {
       mockReq.query = { email: 'test@test.com' };
       mockReq.params = { id: '1' };
-      (settingsService.getSettings as jest.Mock).mockResolvedValue({
-        id: 1,
-        githubIntegration: { repoName: 'repo', encryptedToken: 'token' }
-      });
-      (prisma.file.findUnique as jest.Mock).mockResolvedValue({
-        userId: 1, storageType: 'GITHUB', filename: 'note.json'
-      });
-      const mockGetNoteContent = jest.fn().mockResolvedValue('github-content');
-      (GitHubStorageAdapter as jest.Mock).mockImplementation(() => ({
-        getNoteContent: mockGetNoteContent
-      }));
+      mockReq.body = { newFilename: 'renamed' };
+      const updated = { id: 1, filename: 'renamed.md', title: 'renamed' };
+      (notesService.renameNote as jest.Mock).mockResolvedValue(updated);
 
-      await notesController.getNoteContent(mockReq as Request, mockRes as Response);
-      expect(mockRes.json).toHaveBeenCalledWith({ content: 'github-content' });
-    });
-
-    it('should get note content from S3', async () => {
-      mockReq.query = { email: 'test@test.com' };
-      mockReq.params = { id: '1' };
-      (settingsService.getSettings as jest.Mock).mockResolvedValue({
-        id: 1,
-        s3Integration: { bucket: 'b', region: 'r', accessKeyId: 'a', secretAccessKey: 's' }
+      await notesController.renameNote(mockReq as Request, mockRes as Response);
+      expect(notesService.renameNote).toHaveBeenCalledWith('test@test.com', 1, 'renamed.md');
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        message: 'Note renamed successfully.',
+        data: { file: updated },
       });
-      (prisma.file.findUnique as jest.Mock).mockResolvedValue({
-        userId: 1, storageType: 'S3', filename: 'note.json'
-      });
-      const mockGetNoteContent = jest.fn().mockResolvedValue('s3-content');
-      (S3StorageAdapter as jest.Mock).mockImplementation(() => ({
-        getNoteContent: mockGetNoteContent
-      }));
-
-      await notesController.getNoteContent(mockReq as Request, mockRes as Response);
-      expect(mockRes.json).toHaveBeenCalledWith({ content: 's3-content' });
     });
   });
 });

@@ -5,16 +5,18 @@ import { authenticateToken } from '../middlewares/auth.middleware';
 
 const router = Router();
 
+router.use(authenticateToken);
+
 // Endpoint to list notes. Using a GET request.
-router.get('/notes', authenticateToken, doubleCsrfProtection, notesController.getNotesList);
+router.get('/notes', doubleCsrfProtection, notesController.getNotesList);
 
 // Endpoint to fetch specific note content. Using a GET request.
-router.get('/notes/content/:id', authenticateToken, doubleCsrfProtection, notesController.getNoteContent);
+router.get('/notes/:id', doubleCsrfProtection, notesController.getNoteContent);
 
 // Endpoint to delete a specific note. Using a DELETE request.
-router.delete('/notes/:id', authenticateToken, doubleCsrfProtection, notesController.deleteNote);
+router.delete('/notes/:id', doubleCsrfProtection, notesController.deleteNote);
 
 // Endpoint to rename a specific note. Using a PUT request.
-router.put('/notes/:id/rename', authenticateToken, doubleCsrfProtection, notesController.renameNote);
+router.put('/notes/:id', doubleCsrfProtection, notesController.renameNote);
 
 export default router;
