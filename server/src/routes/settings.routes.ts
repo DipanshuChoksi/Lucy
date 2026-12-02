@@ -5,7 +5,7 @@ import { doubleCsrfProtection } from '../middlewares/csrf.middleware';
 
 const router = Router();
 
-router.get('/settings', authenticateToken, settingsController.getSettings);
-router.patch('/settings', authenticateToken, doubleCsrfProtection, settingsController.updateSettings);
+router.get('/', authenticateToken, settingsController.getSettings);
+router.patch('/', authenticateToken, doubleCsrfProtection, settingsController.updateSettings);
 
 export default router;

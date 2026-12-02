@@ -15,7 +15,7 @@ export default function NoteDetailPage() {
       : undefined;
 
   return (
-    <main className="flex-1 flex flex-col md:ml-60 min-h-screen bg-canvas">
+    <main className="flex-1 flex flex-col min-h-screen bg-canvas">
       <section className="flex-1 bg-canvas flex flex-col relative">
         <NoteDetailHeader title={title} />
 

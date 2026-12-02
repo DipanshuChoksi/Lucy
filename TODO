@@ -1,0 +1,7 @@
+- Fix authentication logic and streamline it.
+- Use react hook form, zod, rate limiter.
+- update apiFetch to only return data.
+- If user signs up with the google, then what will the password for him?
+- Create a ts enum for http status codes, env vars
+- Make the request and response consistent
+- Give option to store the files on the server

@@ -28,7 +28,7 @@ export default function NoteReader() {
   };
 
   return (
-    <main className="flex-1 flex flex-col md:ml-60 min-h-screen bg-canvas">
+    <main className="flex-1 flex flex-col min-h-screen bg-canvas">
       <section className="w-full flex-col p-6 sm:p-10 max-w-[1280px] mx-auto min-h-screen">
         <NoteSearchBar
           searchQuery={searchQuery}

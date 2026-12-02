@@ -28,8 +28,8 @@ app.use(passport.initialize());
 
 // Register API routes
 app.use('/api/auth', authRoutes);
-app.use('/api', settingsRoutes);
-app.use('/api', youtubeRoutes);
-app.use('/api', notesRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use('/api/youtube', youtubeRoutes);
+app.use('/api/notes', notesRoutes);
 
 export default app;

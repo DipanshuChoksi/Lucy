@@ -10,7 +10,7 @@ export default function Dashboard() {
   const { recentNotes, loading } = useRecentNotes(3);
 
   return (
-    <main className="flex-1 md:ml-60 w-full flex flex-col min-h-screen bg-canvas">
+    <main className="flex-1 w-full flex flex-col min-h-screen bg-canvas">
       <div className="max-w-[1120px] mx-auto px-6 py-10 w-full flex-1">
         {/* Quick Ingest Section */}
         <div className="mb-10">
