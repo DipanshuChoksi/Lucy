@@ -15,20 +15,29 @@ export default function NoteDetailPage() {
       : undefined;
 
   return (
-    <main className="flex-1 flex flex-col min-h-screen bg-canvas">
-      <section className="flex-1 bg-canvas flex flex-col relative">
+    <main className="flex-1 w-full flex flex-col bg-canvas">
+      <section className="max-w-[1120px] mx-auto px-6 py-10 w-full flex-1">
         <NoteDetailHeader title={title} />
 
-        <div className="p-6 lg:p-10 max-w-4xl w-full mx-auto pb-32">
+        <div className="max-w-4xl">
           {loading ? (
-            <div className="flex flex-col items-center justify-center h-64 text-ink-subtle gap-3">
-              <span className="material-symbols-outlined animate-spin text-[28px]">
-                progress_activity
-              </span>
-              <p className="text-body-sm">Loading markdown content...</p>
+            <div className="space-y-8">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="pb-8 border-b border-hairline/60 last:border-b-0 space-y-4 animate-pulse"
+                >
+                  <div className="h-5 w-48 bg-surface-2 rounded" />
+                  <div className="space-y-2.5 pt-2">
+                    <div className="h-3.5 w-full bg-surface-2 rounded" />
+                    <div className="h-3.5 w-5/6 bg-surface-2 rounded" />
+                    <div className="h-3.5 w-2/3 bg-surface-2 rounded" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : error ? (
-            <div className="text-center text-red-400 mt-12 bg-surface-1 border border-hairline p-6 rounded-lg">
+            <div className="text-center text-red-400 mt-12 bg-red-500/5 border border-red-500/20 p-6 rounded-xl text-sm">
               {error}
             </div>
           ) : (

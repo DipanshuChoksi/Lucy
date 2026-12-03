@@ -4,18 +4,29 @@ import { NoteCard } from './NoteCard';
 interface NoteListProps {
   notes: NoteMetadata[];
   loading: boolean;
-  onRename: (e: React.MouseEvent, id: number, currentFilename: string) => void;
   onDelete: (e: React.MouseEvent, id: number) => void;
 }
 
-export function NoteList({ notes, loading, onRename, onDelete }: NoteListProps) {
+export function NoteList({ notes, loading, onDelete }: NoteListProps) {
   if (loading && !notes.length) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-ink-subtle">
-        <span className="material-symbols-outlined text-[24px] animate-spin mb-2">
-          progress_activity
-        </span>
-        <p className="text-body-sm">Loading notes from storage...</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {Array.from({ length: 8 }).map((_, idx) => (
+          <div
+            key={idx}
+            className="bg-surface-1 border border-hairline rounded-xl p-5 min-h-[152px] flex flex-col justify-between animate-pulse"
+          >
+            <div className="h-5 w-16 bg-surface-2 rounded-md" />
+            <div className="space-y-2 my-4">
+              <div className="h-4 w-full bg-surface-2 rounded" />
+              <div className="h-4 w-2/3 bg-surface-2 rounded" />
+            </div>
+            <div className="pt-3 border-t border-hairline/60 flex justify-between">
+              <div className="h-3 w-8 bg-surface-2 rounded" />
+              <div className="h-3 w-4 bg-surface-2 rounded" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }
@@ -26,18 +37,20 @@ export function NoteList({ notes, loading, onRename, onDelete }: NoteListProps) 
         <NoteCard
           key={note.id}
           note={note}
-          onRename={onRename}
           onDelete={onDelete}
         />
       ))}
 
       {notes.length === 0 && (
-        <div className="col-span-full text-center py-16 border border-hairline rounded-lg bg-surface-1">
-          <span className="material-symbols-outlined text-[28px] text-ink-tertiary mb-2">
-            folder_open
-          </span>
-          <p className="text-body-sm text-ink-subtle">
-            No notes found. Configure storage and ingest a YouTube video to get started.
+        <div className="col-span-full text-center py-20 border border-dashed border-hairline rounded-xl bg-surface-1/50">
+          <div className="w-11 h-11 rounded-full bg-surface-2 border border-hairline flex items-center justify-center mx-auto mb-3">
+            <span className="material-symbols-outlined text-[22px] text-ink-tertiary">
+              folder_open
+            </span>
+          </div>
+          <p className="text-sm font-medium text-ink-muted">No notes found</p>
+          <p className="text-xs text-ink-tertiary mt-1">
+            Configure storage and ingest a YouTube video to get started.
           </p>
         </div>
       )}

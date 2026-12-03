@@ -61,12 +61,12 @@ export const SettingsForm: React.FC = () => {
         </p>
       )}
 
-      <div className="pt-4 border-t border-hairline flex justify-end">
+      <div className="pt-5 border-t border-hairline/70 flex justify-end">
         <button
           type="button"
           disabled={isSaving}
           onClick={saveSettings as any}
-          className={`flex items-center justify-center gap-2 text-button rounded-md px-4 py-2 cursor-pointer transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary-focus disabled:opacity-50 disabled:cursor-not-allowed ${
+          className={`flex items-center justify-center gap-2 text-sm font-medium rounded-lg px-4 py-2 cursor-pointer transition-all duration-150 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50 disabled:cursor-not-allowed ${
             saveSuccess
               ? 'bg-semantic-success text-on-primary'
               : 'bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary'

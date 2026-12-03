@@ -26,7 +26,7 @@ function NavbarMobile() {
   return (
     <header className="md:hidden w-full bg-canvas border-b border-hairline sticky top-0 z-40">
       <div className="flex justify-between items-center px-4 h-14">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between w-full">
           <button
             onClick={() => setIsOpen(!isOpen)}
             className="text-ink-subtle hover:text-ink flex items-center justify-center w-8 h-8 rounded-md hover:bg-surface-1 transition-colors"
@@ -40,7 +40,7 @@ function NavbarMobile() {
             <div className="w-4 h-4 rounded-[4px] bg-primary flex items-center justify-center">
               <div className="w-1.5 h-1.5 rounded-[1px] bg-canvas transform rotate-45" />
             </div>
-            <h1 className="font-display text-base font-semibold tracking-[-0.3px] text-ink">
+            <h1 className="font-display text-base font-semibold tracking-[-0.3px] text-ink mr-5">
               Lucy
             </h1>
           </div>

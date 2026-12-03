@@ -11,7 +11,6 @@ export default function NoteReader() {
     searchQuery,
     setSearchQuery,
     deleteNote,
-    renameNote,
   } = useNotes();
 
   const handleDelete = (e: React.MouseEvent, id: number) => {
@@ -21,15 +20,9 @@ export default function NoteReader() {
     deleteNote(id);
   };
 
-  const handleRename = (e: React.MouseEvent, id: number, currentFilename: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    renameNote(id, currentFilename);
-  };
-
   return (
-    <main className="flex-1 flex flex-col min-h-screen bg-canvas">
-      <section className="w-full flex-col p-6 sm:p-10 max-w-[1280px] mx-auto min-h-screen">
+    <main className="flex-1 w-full flex flex-col bg-canvas">
+      <section className="max-w-[1120px] mx-auto px-6 py-10 w-full flex-1">
         <NoteSearchBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -38,7 +31,6 @@ export default function NoteReader() {
         <NoteList
           notes={notes}
           loading={loading}
-          onRename={handleRename}
           onDelete={handleDelete}
         />
       </section>

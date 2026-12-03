@@ -2,7 +2,7 @@ import React from 'react';
 import './globals.css';
 
 export const metadata = {
-  title: 'Lucy | Knowledge Triage',
+  title: 'Lucy',
   description: 'A near-black product-focused workspace for technical knowledge triage.',
 };
 

@@ -30,9 +30,6 @@ function NavbarDesktop() {
           <h1 className="font-display text-base font-semibold leading-none tracking-[-0.3px] text-ink">
             Lucy
           </h1>
-          <p className="mt-1 text-[11px] font-mono leading-none text-ink-tertiary">
-            v1.0
-          </p>
         </div>
       </div>
 
@@ -84,9 +81,9 @@ function NavbarDesktop() {
       <div className="shrink-0 border-t border-hairline p-3">
         <button
           onClick={logout}
-          className="group relative flex w-full items-center justify-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left text-button text-ink-subtle outline-none transition-all duration-200 hover:bg-surface-1/70 hover:text-ink focus-visible:ring-2 focus-visible:ring-primary-focus/60 lg:justify-start"
+          className="group relative flex w-full items-center justify-center rounded-lg border border-transparent px-3 py-2.5 text-left text-button text-ink-subtle outline-none transition-all duration-200 hover:bg-surface-1/70 hover:text-ink focus-visible:ring-2 focus-visible:ring-primary-focus/60 lg:justify-start"
         >
-          <span className="material-symbols-outlined shrink-0 text-[20px] text-ink-tertiary transition-colors group-hover:text-ink">
+          <span className="material-symbols-outlined shrink-0 text-ink-tertiary transition-colors group-hover:text-ink">
             logout
           </span>
           <span className="hidden truncate lg:block">Logout</span>

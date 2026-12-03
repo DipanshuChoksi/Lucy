@@ -5,3 +5,10 @@
 - Create a ts enum for http status codes, env vars
 - Make the request and response consistent
 - Give option to store the files on the server
+- Create notes based on timestamps.
+- Create notes with some instructions.
+- Add signal that user can click on to mark and resume the reading from.
+- Suggest next and previous notes, and provide a searchbar to search and directly go to that application.
+- For a created notes, if user wants to add
+- Check the layout of the notes rendered
+- Get the result in structured output from llm
