@@ -12,3 +12,4 @@
 - For a created notes, if user wants to add
 - Check the layout of the notes rendered
 - Get the result in structured output from llm
+- Provide other llms and its keys as well.

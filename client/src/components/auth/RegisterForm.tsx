@@ -3,35 +3,55 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import toast from "react-hot-toast";
 import { Mail, Lock, UserPlus } from "lucide-react";
 import { apiFetch, handleGoogleLogin } from "@/src/lib/api";
 
+const registerSchema = z.object({
+  email: z.string().trim().min(1, "Email is required").email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
+type RegisterFormValues = z.infer<typeof registerSchema>;
+
 function Register() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { email: "", password: "" },
+  });
+
+  const onSubmit = async (values: RegisterFormValues) => {
     setError("");
 
     try {
       const res = await apiFetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(values),
       });
 
+      const data = await res.json();
       if (!res.ok) {
-        const data = await res.json();
         throw new Error(data.error || "Failed to register");
       }
 
+      toast.success("Account created successfully");
       router.push("/");
       router.refresh();
     } catch (err: any) {
-      setError(err.message);
+      const msg = err.message || "Failed to register";
+      setError(msg);
+      toast.error(msg);
     }
   };
 
@@ -54,20 +74,21 @@ function Register() {
           </div>
         )}
 
-        <form onSubmit={handleRegister} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div>
             <label className="block text-button text-ink-muted mb-1.5">Email</label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-tertiary" />
               <input
                 type="email"
-                required
+                {...register("email")}
                 className="w-full bg-surface-2 border border-hairline text-ink rounded-md py-2 pl-9 pr-3.5 text-body-sm focus:border-primary-focus focus:ring-1 focus:ring-primary-focus transition-colors outline-none"
                 placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
               />
             </div>
+            {errors.email && (
+              <p className="text-caption text-red-400 mt-1">{errors.email.message}</p>
+            )}
           </div>
 
           <div>
@@ -76,13 +97,14 @@ function Register() {
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-tertiary" />
               <input
                 type="password"
-                required
+                {...register("password")}
                 className="w-full bg-surface-2 border border-hairline text-ink rounded-md py-2 pl-9 pr-3.5 text-body-sm focus:border-primary-focus focus:ring-1 focus:ring-primary-focus transition-colors outline-none"
                 placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
               />
             </div>
+            {errors.password && (
+              <p className="text-caption text-red-400 mt-1">{errors.password.message}</p>
+            )}
             <p className="mt-1 text-caption text-ink-tertiary">Must be at least 8 characters</p>
           </div>
 

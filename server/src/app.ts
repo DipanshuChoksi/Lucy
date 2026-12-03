@@ -8,6 +8,7 @@ import youtubeRoutes from './routes/youtube.routes';
 import authRoutes from './routes/auth.routes';
 import notesRoutes from './routes/notes.routes';
 import { doubleCsrfProtection } from './middlewares/csrf.middleware';
+import { errorHandler } from './middlewares/error.middleware';
 
 
 const app = express();
@@ -31,5 +32,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/youtube', youtubeRoutes);
 app.use('/api/notes', notesRoutes);
+
+// Global error handler (must be registered after all routes)
+app.use(errorHandler);
 
 export default app;

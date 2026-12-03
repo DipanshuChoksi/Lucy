@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { apiFetch } from '@/src/lib/api';
 import { SettingsFormData, StorageProvider } from '../types';
 
@@ -46,6 +47,14 @@ export function useSettings() {
     fetchSettings();
   }, []);
 
+  useEffect(() => {
+    if (errorMessage) toast.error(errorMessage);
+  }, [errorMessage]);
+
+  useEffect(() => {
+    if (successMessage) toast.success(successMessage, {position: 'top-right'});
+  }, [successMessage]);
+
   const updateField = (field: keyof SettingsFormData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
@@ -92,8 +101,6 @@ export function useSettings() {
     saveSettings,
     isSaving,
     saveSuccess,
-    errorMessage,
-    successMessage,
   };
 }
 
