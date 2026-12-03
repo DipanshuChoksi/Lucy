@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Video, Loader2, CheckCircle2, PlaySquare, HardDrive, Cloud } from 'lucide-react';
 import { apiFetch } from '@/src/lib/api';
 
@@ -11,6 +11,19 @@ export const YoutubeForm: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [storageProvider, setStorageProvider] = useState('GITHUB');
+  const [progress, setProgress] = useState<number>(0);
+  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopPolling = () => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => stopPolling();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,19 +52,61 @@ export const YoutubeForm: React.FC = () => {
         throw new Error(data.error || 'Failed to process video.');
       }
 
-      setIsProcessing(false);
-      setProcessSuccess(true);
-      setSuccessMessage(data.message || 'Successfully processed video!');
-      setYoutubeLink('');
+      if (!data.jobId) {
+        throw new Error('No job ID returned from server.');
+      }
 
-      setTimeout(() => {
-        setProcessSuccess(false);
-        setSuccessMessage('');
-      }, 5000);
+      setProgress(0);
+      pollIntervalRef.current = setInterval(async () => {
+        try {
+          const statusRes = await apiFetch(`/api/youtube/jobs/${data.jobId}`);
+          const statusData = await statusRes.json();
+
+          if (!statusRes.ok) {
+            throw new Error(statusData.error || 'Failed to fetch job status.');
+          }
+
+          if (typeof statusData.progress === 'number') {
+            setProgress(statusData.progress);
+          }
+
+          if (statusData.state === 'completed') {
+            stopPolling();
+            setIsProcessing(false);
+            setProcessSuccess(true);
+            const target = statusData.result?.target;
+            const filename = statusData.result?.filename;
+            setSuccessMessage(
+              target && filename
+                ? `Successfully processed and saved to ${target}/${filename}`
+                : 'Successfully processed video!'
+            );
+            setYoutubeLink('');
+
+            setTimeout(() => {
+              setProcessSuccess(false);
+              setSuccessMessage('');
+              setProgress(0);
+            }, 5000);
+          } else if (statusData.state === 'failed') {
+            stopPolling();
+            setIsProcessing(false);
+            setProgress(0);
+            setErrorMessage(statusData.failedReason || 'Video processing failed.');
+          }
+        } catch (pollError: any) {
+          stopPolling();
+          setIsProcessing(false);
+          setProgress(0);
+          setErrorMessage(pollError.message || 'Error checking video processing status.');
+        }
+      }, 2000);
     } catch (error: any) {
       console.error('Error processing video:', error);
+      stopPolling();
       setErrorMessage(error.message || 'Error processing YouTube video.');
       setIsProcessing(false);
+      setProgress(0);
     }
   };
 
@@ -144,8 +199,22 @@ export const YoutubeForm: React.FC = () => {
           ) : (
             <PlaySquare size={16} aria-hidden="true" />
           )}
-          <span>{isProcessing ? 'Processing video...' : processSuccess ? 'Processed' : 'Process Video'}</span>
+          <span>
+            {isProcessing
+              ? `Processing video...${progress > 0 ? ` ${progress}%` : ''}`
+              : processSuccess
+              ? 'Processed'
+              : 'Process Video'}
+          </span>
         </button>
+        {isProcessing && (
+          <div className="w-full bg-surface-2 rounded-full h-1.5 overflow-hidden">
+            <div
+              className="bg-primary h-full transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

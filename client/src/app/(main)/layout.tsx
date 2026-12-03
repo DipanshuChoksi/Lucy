@@ -15,7 +15,7 @@ export default function MainLayout({
         <NavbarDesktop />
         {/* TopAppBar (Mobile) */}
         <NavbarMobile />
-        <div className="flex min-h-screen min-w-0 flex-1 flex-col md:pl-[76px] lg:pl-60">
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col md:pl-19 lg:pl-60">
           {children}
         </div>
       </div>
