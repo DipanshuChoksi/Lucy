@@ -24,6 +24,7 @@ model File {
   userId      Int
   title       String
   storageType String
+  status      String   @default("PROCESSING")
   filename    String
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt

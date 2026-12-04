@@ -2,6 +2,7 @@ export interface NoteMetadata {
   id: number;
   filename: string;
   storageType: 'GITHUB' | 'S3';
+  status?: 'PROCESSING' | 'DONE' | 'FAILED';
   createdAt?: string;
 }
 
@@ -19,4 +20,9 @@ export interface StructuredNoteContent {
   [key: string]: any;
 }
 
-export type NoteContent = StructuredNoteContent | string | null;
+export interface NoteStatusContent {
+  status: 'PROCESSING' | 'FAILED' | string;
+  title?: string;
+}
+
+export type NoteContent = StructuredNoteContent | NoteStatusContent | string | null;

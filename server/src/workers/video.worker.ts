@@ -16,7 +16,7 @@ import { prisma } from '../lib/prisma';
 export async function processVideoJob(
   job: Job<VideoProcessingJobData, VideoProcessingJobResult>
 ): Promise<VideoProcessingJobResult> {
-  const { youtubeLink, email, storageProvider } = job.data;
+  const { fileId, filename, youtubeLink, email, storageProvider } = job.data;
 
   await job.updateProgress(10);
   const transcriptText = await youtubeService.extractText(youtubeLink);
@@ -26,15 +26,10 @@ export async function processVideoJob(
     );
   }
 
-  await job.updateProgress(35);
+  await job.updateProgress(40);
   const structuredNotes = await contentService.processContent(transcriptText);
 
-  await job.updateProgress(65);
-  const metadata = await youtubeService.getVideoMetadata(youtubeLink);
-  const title = metadata.title;
-  const filename = `${title}.json`;
-
-  await job.updateProgress(80);
+  await job.updateProgress(70);
   const userSettings = await settingsService.getSettings(email);
   if (!userSettings) {
     throw new Error('User settings not found.');
@@ -76,25 +71,14 @@ export async function processVideoJob(
   await storageAdapter.pushToRepository(target, filename, structuredNotes);
 
   await job.updateProgress(95);
-  await prisma.file.create({
-    data: {
-      userId: userSettings.id,
-      title,
-      storageType: storageProvider,
-      filename,
-      metadata: {
-        create: {
-          channelName: metadata.channelName,
-          channelUrl: metadata.channelUrl,
-          thumbnail: metadata.thumbnail,
-        },
-      },
-    },
+  await prisma.file.update({
+    where: { id: fileId },
+    data: { status: 'DONE' },
   });
 
   await job.updateProgress(100);
   return {
-    title,
+    title: filename.replace(/\.json$/, ''),
     filename,
     target,
     summary: structuredNotes,
@@ -118,8 +102,17 @@ export function createVideoWorker(): Worker<
     console.log(`[VideoWorker] Job ${job.id} completed`);
   });
 
-  worker.on('failed', (job, err) => {
+  worker.on('failed', async (job, err) => {
     console.error(`[VideoWorker] Job ${job?.id} failed:`, err.message);
+    const maxAttempts = job?.opts?.attempts ?? 1;
+    if (job && job.attemptsMade >= maxAttempts) {
+      await prisma.file
+        .update({
+          where: { id: job.data.fileId },
+          data: { status: 'FAILED' },
+        })
+        .catch(() => {});
+    }
   });
 
   return worker;

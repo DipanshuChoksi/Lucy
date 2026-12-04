@@ -40,8 +40,11 @@ export class NotesService {
     return { user, file };
   }
 
-  async getNoteContent(email: string, fileId: number): Promise<string> {
+  async getNoteContent(email: string, fileId: number): Promise<string | { status: string; title: string }> {
     const { user, file } = await this.getStorageContext(email, fileId);
+    if (file.status !== 'DONE') {
+      return { status: file.status, title: file.title };
+    }
     const source = file.storageType;
     const filename = file.filename;
 

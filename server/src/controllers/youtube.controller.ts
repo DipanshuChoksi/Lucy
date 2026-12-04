@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import { settingsService } from '../services/settings.service';
+import { youtubeService } from '../services/youtube.service';
+import { prisma } from '../lib/prisma';
 import { videoQueue } from '../queues/video.queue';
 import { asyncHandler } from '../utils/async-handler.util';
 import { sendSuccess } from '../utils/response.util';
@@ -45,7 +47,30 @@ export class YouTubeController {
       }
     }
 
+    const metadata = await youtubeService.getVideoMetadata(youtubeLink);
+    const title = metadata.title;
+    const filename = `${title}.json`;
+
+    const createdFile = await prisma.file.create({
+      data: {
+        userId: userSettings.id,
+        title,
+        storageType: targetStorageProvider,
+        status: 'PROCESSING',
+        filename,
+        metadata: {
+          create: {
+            channelName: metadata.channelName,
+            channelUrl: metadata.channelUrl,
+            thumbnail: metadata.thumbnail,
+          },
+        },
+      },
+    });
+
     const job = await videoQueue.add('process-video', {
+      fileId: createdFile.id,
+      filename,
       youtubeLink,
       email,
       userId: userSettings.id,
@@ -54,7 +79,7 @@ export class YouTubeController {
 
     return sendSuccess(
       res,
-      { jobId: job.id, status: 'queued' },
+      { jobId: job.id, fileId: createdFile.id, status: 'queued' },
       'Video processing started in the background.',
       202
     );

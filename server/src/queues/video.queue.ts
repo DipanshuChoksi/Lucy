@@ -4,6 +4,8 @@ import { getRedisConnection } from '../config/redis';
 export const VIDEO_QUEUE_NAME = 'video-processing';
 
 export interface VideoProcessingJobData {
+  fileId: number;
+  filename: string;
   youtubeLink: string;
   email: string;
   userId: number;

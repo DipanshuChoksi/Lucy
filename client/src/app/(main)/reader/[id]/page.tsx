@@ -14,6 +14,13 @@ export default function NoteDetailPage() {
       ? noteContent.title
       : undefined;
 
+  const noteStatus =
+    typeof noteContent === 'object' &&
+    noteContent !== null &&
+    'status' in noteContent
+      ? (noteContent.status as string)
+      : undefined;
+
   return (
     <main className="flex-1 w-full flex flex-col bg-canvas">
       <section className="max-w-[1120px] mx-auto px-6 py-10 w-full flex-1">
@@ -39,6 +46,27 @@ export default function NoteDetailPage() {
           ) : error ? (
             <div className="text-center text-red-400 mt-12 bg-red-500/5 border border-red-500/20 p-6 rounded-xl text-sm">
               {error}
+            </div>
+          ) : noteStatus === 'PROCESSING' ? (
+            <div className="mt-8 border border-hairline rounded-xl bg-surface-1/60 p-8 text-center">
+              <span className="material-symbols-outlined text-[28px] text-primary animate-spin mb-3 inline-block">
+                progress_activity
+              </span>
+              <p className="text-sm font-medium text-ink">
+                This note is currently being processed
+              </p>
+              <p className="text-xs text-ink-subtle mt-1">
+                Status: PROCESSING — check back in a moment once the background job completes.
+              </p>
+            </div>
+          ) : noteStatus === 'FAILED' ? (
+            <div className="mt-8 border border-red-500/20 rounded-xl bg-red-500/5 p-8 text-center">
+              <p className="text-sm font-medium text-red-400">
+                Video processing failed
+              </p>
+              <p className="text-xs text-ink-subtle mt-1">
+                Status: FAILED — please try submitting the video again.
+              </p>
             </div>
           ) : (
             <NoteContentRenderer content={noteContent} />

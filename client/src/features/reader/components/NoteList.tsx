@@ -4,10 +4,11 @@ import { NoteCard } from './NoteCard';
 interface NoteListProps {
   notes: NoteMetadata[];
   loading: boolean;
+  onRename?: (e: React.MouseEvent, id: number, currentFilename: string) => void;
   onDelete: (e: React.MouseEvent, id: number) => void;
 }
 
-export function NoteList({ notes, loading, onDelete }: NoteListProps) {
+export function NoteList({ notes, loading, onRename, onDelete }: NoteListProps) {
   if (loading && !notes.length) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -31,29 +32,54 @@ export function NoteList({ notes, loading, onDelete }: NoteListProps) {
     );
   }
 
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-      {notes.map((note) => (
-        <NoteCard
-          key={note.id}
-          note={note}
-          onDelete={onDelete}
-        />
-      ))}
+  const processingNotes = notes.filter((n) => n.status === 'PROCESSING');
+  const completedNotes = notes.filter((n) => n.status !== 'PROCESSING');
 
-      {notes.length === 0 && (
-        <div className="col-span-full text-center py-20 border border-dashed border-hairline rounded-xl bg-surface-1/50">
-          <div className="w-11 h-11 rounded-full bg-surface-2 border border-hairline flex items-center justify-center mx-auto mb-3">
-            <span className="material-symbols-outlined text-[22px] text-ink-tertiary">
-              folder_open
-            </span>
+  return (
+    <div className="space-y-8">
+      {processingNotes.length > 0 && (
+        <section className="border-b border-hairline/70 pb-6">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            <h2 className="text-xs font-mono uppercase tracking-wider text-ink-subtle">
+              Processing 
+            </h2>
           </div>
-          <p className="text-sm font-medium text-ink-muted">No notes found</p>
-          <p className="text-xs text-ink-tertiary mt-1">
-            Configure storage and ingest a YouTube video to get started.
-          </p>
-        </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {processingNotes.map((note) => (
+              <NoteCard
+                key={note.id}
+                note={note}
+                onDelete={onDelete}
+              />
+            ))}
+          </div>
+        </section>
       )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {completedNotes.map((note) => (
+          <NoteCard
+            key={note.id}
+            note={note}
+            onDelete={onDelete}
+          />
+        ))}
+
+        {notes.length === 0 && (
+          <div className="col-span-full text-center py-20 border border-dashed border-hairline rounded-xl bg-surface-1/50">
+            <div className="w-11 h-11 rounded-full bg-surface-2 border border-hairline flex items-center justify-center mx-auto mb-3">
+              <span className="material-symbols-outlined text-[22px] text-ink-tertiary">
+                folder_open
+              </span>
+            </div>
+            <p className="text-sm font-medium text-ink-muted">No notes found</p>
+            <p className="text-xs text-ink-tertiary mt-1">
+              Configure storage and ingest a YouTube video to get started.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
