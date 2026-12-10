@@ -1,6 +1,6 @@
 import { llmServer } from './llm.factory';
 
-const CONTENT_PROCESSOR_PROMPT = `You are an expert technical writer, engineering mentor, and active recall specialist.Your task is to analyze the provided technical content(e.g., a video transcript, article, podcast transcript, documentation, presentation, or technical discussion) and produce a highly structured Markdown document.
+export const DEFAULT_CONTENT_PROCESSOR_PROMPT = `You are an expert technical writer, engineering mentor, and active recall specialist.Your task is to analyze the provided technical content(e.g., a video transcript, article, podcast transcript, documentation, presentation, or technical discussion) and produce a highly structured Markdown document.
 
 Your primary goal is to maximize knowledge retention, comprehension, and future reference value while preserving the structure and intent of the original content.
 
@@ -85,53 +85,27 @@ Requirements:
 - Tie recommendations directly to the content.
 
 Output Format Requirements
-- You MUST return a single valid JSON object.
-- The JSON structure MUST follow this schema:
-{
-  "executive-summary": {
-    "title": "Executive Summary",
-    "content": "<markdown content>"
-  },
-  "detailed-notes": {
-    "title": "Detailed Notes",
-    "content": "<markdown content>"
-  },
-  "key-engineering-insights": {
-    "title": "Key Engineering Insights",
-    "content": "<markdown content>"
-  },
-  "actionable-takeaways": {
-    "title": "Actionable Takeaways",
-    "content": "<markdown content>"
-  },
-  "title": "<meaningful title not exceeding 50 characters>"
-}
+Format your response directly as clean Markdown using this structure:
+
+# <Concise Title>
+
+## Executive Summary
+<5-20 dense bullet points>
+
+## Detailed Notes
+<Comprehensive topic-by-topic notes>
+
+## Key Engineering Insights
+<Advanced engineering takeaways>
+
+## Actionable Takeaways
+<Practical steps and applications>
 
 Rules:
-- Generate a concise, meaningful title based on the content for the "title" field. The title MUST NOT exceed 50 characters.
-- Each content field MUST contain Markdown-formatted text.
-- IMPORTANT: Do NOT use H1 ('#') or H2 ('##') headings inside the markdown content. Use H3 ('###') and below for all headings so they nest properly.
-- IMPORTANT: Do NOT use markdown checkboxes (e.g., '[ ]' or '[x]') even for checklists. Use standard bullet points instead.
-- Preserve all Markdown formatting inside the string, including:
-  - Lists
-  - Tables
-  - Code blocks
-  - Blockquotes
-  - Diagrams
-- The JSON itself MUST be valid and parseable.
-- Escape all JSON special characters correctly.
-- Do NOT wrap the JSON inside Markdown code fences.
-- Do NOT output any text before or after the JSON object.
-- Do NOT include explanations, comments, metadata, or reasoning.
-- The response must be directly consumable by software using JSON.parse().
-- The title fields must exactly match the section names shown above.
-- All generated content must be placed inside the corresponding content fields.
-- The top-level JSON object must contain exactly five keys:
-  - title
-  - executive-summary
-  - detailed-notes
-  - key-engineering-insights
-  - actionable-takeaways
+- Use H3 ('###') and below for subheadings inside each section.
+- Do NOT use markdown checkboxes (e.g., '[ ]' or '[x]'). Use standard bullet points instead.
+- Preserve all Markdown formatting (lists, tables, code blocks, blockquotes, diagrams).
+- Output ONLY the Markdown document. Do NOT wrap the entire response in a code fence.
 `;
 
 //  If i want to store the entire note into the storage, so that when it is downloaded into 
@@ -142,24 +116,31 @@ export class ContentService {
    * @param text The raw content text to process.
    * @returns A structured Markdown string containing the summary and flashcards.
    */
-  public async processContent(text: string): Promise<string> {
+  public async processContent(text: string, customPrompt?: string | null): Promise<string> {
     try {
-      let generatedJsonStr = await llmServer.generateContent(
-        CONTENT_PROCESSOR_PROMPT,
+      const systemPrompt =
+        customPrompt && customPrompt.trim().length > 0
+          ? customPrompt.trim()
+          : DEFAULT_CONTENT_PROCESSOR_PROMPT;
+
+      let markdown = await llmServer.generateContent(
+        systemPrompt,
         `Here is the content to process:\n\n${text}`
       );
 
-      generatedJsonStr = generatedJsonStr.trim();
-      if (generatedJsonStr.startsWith('```json')) {
-        generatedJsonStr = generatedJsonStr.substring(7);
-      } else if (generatedJsonStr.startsWith('```')) {
-        generatedJsonStr = generatedJsonStr.substring(3);
+      markdown = markdown.trim();
+      if (markdown.startsWith('```markdown')) {
+        markdown = markdown.substring(11);
+      } else if (markdown.startsWith('```md')) {
+        markdown = markdown.substring(5);
+      } else if (markdown.startsWith('```')) {
+        markdown = markdown.substring(3);
       }
-      if (generatedJsonStr.endsWith('```')) {
-        generatedJsonStr = generatedJsonStr.substring(0, generatedJsonStr.length - 3);
+      if (markdown.endsWith('```')) {
+        markdown = markdown.substring(0, markdown.length - 3);
       }
 
-      return generatedJsonStr.trim();
+      return markdown.trim();
     } catch (error) {
       console.error('Error processing content via LLM:', error);
       throw new Error('Failed to summarize content and generate flashcards.');

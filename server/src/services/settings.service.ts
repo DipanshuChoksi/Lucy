@@ -6,6 +6,7 @@ export interface UpdateSettingsDto {
   obsidianRepo?: string;
   techStack?: string;
   storageProvider?: string;
+  customPrompt?: string;
   s3Bucket?: string;
   s3Region?: string;
   s3AccessKeyId?: string;
@@ -43,10 +44,12 @@ export class SettingsService {
             create: {
               techStack: data.techStack || undefined,
               storageProvider: data.storageProvider || "GITHUB",
+              customPrompt: data.customPrompt || undefined,
             },
             update: {
               techStack: data.techStack === '' ? null : data.techStack,
               storageProvider: data.storageProvider === '' ? undefined : data.storageProvider,
+              customPrompt: data.customPrompt === '' ? null : data.customPrompt,
             }
           }
         },
@@ -85,6 +88,7 @@ export class SettingsService {
           create: {
             techStack: data.techStack || undefined,
             storageProvider: data.storageProvider || "GITHUB",
+            customPrompt: data.customPrompt || undefined,
           }
         },
         githubIntegration: {

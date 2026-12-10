@@ -7,6 +7,7 @@ import { useSettings } from "./hooks/useSettings";
 import { StorageProviderSelector } from "./components/StorageProviderSelector";
 import { GitHubSettings } from "./components/GitHubSettings";
 import { S3Settings } from "./components/S3Settings";
+import { MarkdownEditor } from "@/src/components/ui/MarkdownEditor";
 
 export const SettingsForm: React.FC = () => {
   const { formData, updateField, saveSettings, isSaving, saveSuccess } =
@@ -43,6 +44,18 @@ export const SettingsForm: React.FC = () => {
             onRegionChange={(val) => updateField("s3Region", val)}
             onAccessKeyChange={(val) => updateField("s3AccessKeyId", val)}
             onSecretKeyChange={(val) => updateField("s3SecretAccessKey", val)}
+          />
+        </div>
+
+        <div className="pb-6 border-b border-hairline/70">
+          <h2 className="text-sm font-semibold text-ink mb-2">Custom Prompt</h2>
+          <p className="text-xs text-ink-muted mb-4">
+            Add custom instructions in Markdown to tailor how your notes are processed.
+          </p>
+          <MarkdownEditor
+            value={formData.customPrompt}
+            onChange={(val) => updateField("customPrompt", val)}
+            placeholder="Enter your custom prompt..."
           />
         </div>
       </section>

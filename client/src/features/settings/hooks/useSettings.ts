@@ -5,6 +5,7 @@ import { SettingsFormData, StorageProvider } from '../types';
 
 const initialSettings: SettingsFormData = {
   storageProvider: 'GITHUB',
+  customPrompt: '',
   obsidianRepo: '',
   githubToken: '',
   s3Bucket: '',
@@ -36,6 +37,7 @@ export function useSettings() {
               s3Region: data.s3Region || '',
               s3AccessKeyId: data.s3AccessKeyId || '',
               s3SecretAccessKey: data.s3SecretAccessKey || '',
+              customPrompt: data.customPrompt || '',
             });
           }
         }

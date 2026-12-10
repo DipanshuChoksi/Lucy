@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
+    "@uiw/react-md-editor": "^4.2.6",
     "lucide-react": "^1.86.0",
     "next": "^16.5.0",
     "postcss": "^8.5.34",

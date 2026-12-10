@@ -8,4 +8,5 @@ export const updateSettingsSchema = z.object({
   s3Region: z.string().trim().optional(),
   s3AccessKeyId: z.string().trim().optional(),
   s3SecretAccessKey: z.string().trim().optional(),
+  customPrompt: z.string().trim().optional(),
 });

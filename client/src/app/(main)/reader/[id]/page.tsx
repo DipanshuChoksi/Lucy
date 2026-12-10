@@ -23,8 +23,11 @@ export default function NoteDetailPage() {
 
   return (
     <main className="flex-1 w-full flex flex-col bg-canvas">
-      <section className="max-w-[1120px] mx-auto px-6 py-10 w-full flex-1">
-        <NoteDetailHeader title={title} />
+      <section className="max-w-280 mx-auto px-6 py-10 w-full flex-1">
+        <NoteDetailHeader
+          title={title}
+          markdownContent={typeof noteContent === 'string' ? noteContent : undefined}
+        />
 
         <div className="max-w-4xl">
           {loading ? (

@@ -45,6 +45,7 @@ model UserSettings {
   id              Int    @id @default(autoincrement())
   userId          Int    @unique
   techStack       String?
+  customPrompt    String?
   storageProvider String @default("GITHUB")
   user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

@@ -2,6 +2,7 @@ export type StorageProvider = 'GITHUB' | 'S3';
 
 export interface SettingsFormData {
   storageProvider: StorageProvider;
+  customPrompt: string;
   obsidianRepo: string;
   githubToken: string;
   s3Bucket: string;

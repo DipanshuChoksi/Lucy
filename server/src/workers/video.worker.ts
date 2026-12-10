@@ -27,13 +27,17 @@ export async function processVideoJob(
   }
 
   await job.updateProgress(40);
-  const structuredNotes = await contentService.processContent(transcriptText);
-
-  await job.updateProgress(70);
   const userSettings = await settingsService.getSettings(email);
   if (!userSettings) {
     throw new Error('User settings not found.');
   }
+
+  const structuredNotes = await contentService.processContent(
+    transcriptText,
+    userSettings.settings?.customPrompt
+  );
+
+  await job.updateProgress(70);
 
   let storageAdapter: StorageAdapter;
   let target: string;
@@ -78,7 +82,7 @@ export async function processVideoJob(
 
   await job.updateProgress(100);
   return {
-    title: filename.replace(/\.json$/, ''),
+    title: filename.replace(/\.md$/, ''),
     filename,
     target,
     summary: structuredNotes,
