@@ -58,6 +58,8 @@ describe('Video Worker', () => {
       youtubeLink: 'https://youtube.com/watch?v=12345678901',
       email: 'test@test.com',
       userId: 1,
+      fileId: 1,
+      filename: 'test.md',
       storageProvider: 'GITHUB',
     });
 
@@ -89,6 +91,8 @@ describe('Video Worker', () => {
       youtubeLink: 'https://youtube.com/watch?v=12345678901',
       email: 'test@test.com',
       userId: 1,
+      fileId: 1,
+      filename: 'test.md',
       storageProvider: 'GITHUB',
     });
 
@@ -133,6 +137,8 @@ describe('Video Worker', () => {
       youtubeLink: 'https://youtube.com/watch?v=12345678901',
       email: 'test@test.com',
       userId: 1,
+      fileId: 1,
+      filename: 'test.md',
       storageProvider: 'S3',
     });
 

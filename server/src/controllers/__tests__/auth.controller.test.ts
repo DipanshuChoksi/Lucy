@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { getCsrfToken, register, login, googleCallback, logout, me } from '../auth.controller';
 import { authService } from '../../services/auth.service';
 import * as csrfMiddleware from '../../middlewares/csrf.middleware';
@@ -24,11 +24,13 @@ jest.mock('../../utils/auth.util', () => ({
 describe('Auth Controller', () => {
   let mockReq: Partial<Request>;
   let mockRes: Partial<Response>;
+  let mockNext: NextFunction;
 
   beforeEach(() => {
     mockReq = {
       body: {},
     };
+    mockNext = jest.fn() as unknown as NextFunction;
     mockRes = {
       json: jest.fn(),
       status: jest.fn().mockReturnThis(),
@@ -52,7 +54,7 @@ describe('Auth Controller', () => {
 
   describe('register', () => {
     it('should return 400 if email or password missing', async () => {
-      await register(mockReq as Request, mockRes as Response);
+      await register(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(400);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: false,
@@ -62,7 +64,7 @@ describe('Auth Controller', () => {
 
     it('should return 400 if password is too short', async () => {
       mockReq.body = { email: 'test@test.com', password: 'short' };
-      await register(mockReq as Request, mockRes as Response);
+      await register(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(400);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: false,
@@ -76,7 +78,7 @@ describe('Auth Controller', () => {
       err.statusCode = 409;
       (authService.registerUser as jest.Mock).mockRejectedValue(err);
 
-      await register(mockReq as Request, mockRes as Response);
+      await register(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(409);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: false,
@@ -88,7 +90,7 @@ describe('Auth Controller', () => {
       mockReq.body = { email: 'test@test.com', password: 'password123' };
       (authService.registerUser as jest.Mock).mockResolvedValue({ id: 1, email: 'test@test.com' });
 
-      await register(mockReq as Request, mockRes as Response);
+      await register(mockReq as Request, mockRes as Response, mockNext);
 
       expect(authService.registerUser).toHaveBeenCalledWith('test@test.com', 'password123');
       expect(authUtil.setTokenCookie).toHaveBeenCalledWith(mockRes, 1);
@@ -103,7 +105,7 @@ describe('Auth Controller', () => {
 
   describe('login', () => {
     it('should return 400 if email or password missing', async () => {
-      await login(mockReq as Request, mockRes as Response);
+      await login(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(400);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: false,
@@ -117,7 +119,7 @@ describe('Auth Controller', () => {
       err.statusCode = 401;
       (authService.loginUser as jest.Mock).mockRejectedValue(err);
 
-      await login(mockReq as Request, mockRes as Response);
+      await login(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(401);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: false,
@@ -129,7 +131,7 @@ describe('Auth Controller', () => {
       mockReq.body = { email: 'test@test.com', password: 'password123' };
       (authService.loginUser as jest.Mock).mockResolvedValue({ id: 1, email: 'test@test.com' });
 
-      await login(mockReq as Request, mockRes as Response);
+      await login(mockReq as Request, mockRes as Response, mockNext);
       expect(authService.loginUser).toHaveBeenCalledWith('test@test.com', 'password123');
       expect(authUtil.setTokenCookie).toHaveBeenCalledWith(mockRes, 1);
       expect(mockRes.status).toHaveBeenCalledWith(200);
@@ -143,7 +145,7 @@ describe('Auth Controller', () => {
 
   describe('googleCallback', () => {
     it('should redirect to frontend dashboard on success', () => {
-      mockReq.user = { id: 1 };
+      mockReq.user = { id: 1 } as any;
       googleCallback(mockReq as Request, mockRes as Response);
       expect(authUtil.setTokenCookie).toHaveBeenCalledWith(mockRes, 1);
       expect(mockRes.redirect).toHaveBeenCalled();

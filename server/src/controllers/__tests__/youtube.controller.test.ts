@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { youtubeController } from '../youtube.controller';
 import { settingsService } from '../../services/settings.service';
 import { videoQueue } from '../../queues/video.queue';
@@ -19,6 +19,7 @@ jest.mock('../../queues/video.queue', () => ({
 describe('YouTube Controller', () => {
   let mockReq: Partial<Request>;
   let mockRes: Partial<Response>;
+  let mockNext: NextFunction;
 
   beforeEach(() => {
     mockReq = {
@@ -26,6 +27,7 @@ describe('YouTube Controller', () => {
       params: {},
       user: { email: 'test@test.com' } as any,
     };
+    mockNext = jest.fn() as unknown as NextFunction;
     mockRes = {
       json: jest.fn(),
       status: jest.fn().mockReturnThis(),
@@ -35,21 +37,21 @@ describe('YouTube Controller', () => {
 
   describe('processVideo', () => {
     it('should return 400 if youtubeLink is missing', async () => {
-      await youtubeController.processVideo(mockReq as Request, mockRes as Response);
+      await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(400);
     });
 
     it('should return 401 if user email is missing', async () => {
       mockReq.user = undefined;
       mockReq.body = { youtubeLink: 'https://youtube.com/watch?v=12345678901' };
-      await youtubeController.processVideo(mockReq as Request, mockRes as Response);
+      await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(401);
     });
 
     it('should return 400 if user settings not found', async () => {
       mockReq.body = { youtubeLink: 'https://youtube.com/watch?v=12345678901' };
       (settingsService.getSettings as jest.Mock).mockResolvedValue(null);
-      await youtubeController.processVideo(mockReq as Request, mockRes as Response);
+      await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(400);
     });
 
@@ -62,7 +64,7 @@ describe('YouTube Controller', () => {
       });
       (videoQueue.add as jest.Mock).mockResolvedValue({ id: 'job-123' });
 
-      await youtubeController.processVideo(mockReq as Request, mockRes as Response);
+      await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
 
       expect(videoQueue.add).toHaveBeenCalledWith('process-video', {
         youtubeLink: 'https://youtube.com/watch?v=12345678901',
@@ -94,7 +96,7 @@ describe('YouTube Controller', () => {
       });
       (videoQueue.add as jest.Mock).mockResolvedValue({ id: 'job-456' });
 
-      await youtubeController.processVideo(mockReq as Request, mockRes as Response);
+      await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
 
       expect(videoQueue.add).toHaveBeenCalledWith('process-video', {
         youtubeLink: 'https://youtube.com/watch?v=12345678901',
@@ -118,7 +120,7 @@ describe('YouTube Controller', () => {
       mockReq.params = { jobId: 'missing-id' };
       (videoQueue.getJob as jest.Mock).mockResolvedValue(null);
 
-      await youtubeController.getJobStatus(mockReq as Request, mockRes as Response);
+      await youtubeController.getJobStatus(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(404);
     });
 
@@ -132,7 +134,7 @@ describe('YouTube Controller', () => {
         getState: jest.fn().mockResolvedValue('active'),
       });
 
-      await youtubeController.getJobStatus(mockReq as Request, mockRes as Response);
+      await youtubeController.getJobStatus(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.json).toHaveBeenCalledWith({
         jobId: 'job-123',
         state: 'active',

@@ -14,3 +14,4 @@
 - Get the result in structured output from llm
 - Provide other llms and its keys as well.
 - Currently we are checking twice before sending job inside the queue, and while processing it, it is because if the user sends the video, it is stored in the queue and then he removes the cred, then it will fail.
+- Create a name using a hash function. So that we can map the file name to the note. 

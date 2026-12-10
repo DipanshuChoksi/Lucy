@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { settingsController } from '../settings.controller';
 import { settingsService } from '../../services/settings.service';
 
@@ -12,12 +12,14 @@ jest.mock('../../services/settings.service', () => ({
 describe('Settings Controller', () => {
   let mockReq: Partial<Request>;
   let mockRes: Partial<Response>;
+  let mockNext: NextFunction;
 
   beforeEach(() => {
     mockReq = {
       query: {},
       body: {},
     };
+    mockNext = jest.fn() as unknown as NextFunction;
     mockRes = {
       json: jest.fn(),
       status: jest.fn().mockReturnThis(),
@@ -27,14 +29,14 @@ describe('Settings Controller', () => {
 
   describe('getSettings', () => {
     it('should return 400 if email is missing', async () => {
-      await settingsController.getSettings(mockReq as Request, mockRes as Response);
+      await settingsController.getSettings(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(400);
     });
 
     it('should return 404 if user not found', async () => {
       mockReq.query = { email: 'test@test.com' };
       (settingsService.getSettings as jest.Mock).mockResolvedValue(null);
-      await settingsController.getSettings(mockReq as Request, mockRes as Response);
+      await settingsController.getSettings(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(404);
     });
 
@@ -47,7 +49,7 @@ describe('Settings Controller', () => {
         s3Integration: { accessKeyId: 'key', secretAccessKey: 'secret', bucket: 'b', region: 'r' },
         settings: { techStack: 'stack', storageProvider: 'S3' }
       });
-      await settingsController.getSettings(mockReq as Request, mockRes as Response);
+      await settingsController.getSettings(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.json).toHaveBeenCalledWith({
         id: 1, email: 'test@test.com', githubToken: '***', obsidianRepo: 'repo',
         techStack: 'stack', storageProvider: 'S3', s3Bucket: 'b', s3Region: 'r',
@@ -58,7 +60,7 @@ describe('Settings Controller', () => {
 
   describe('updateSettings', () => {
     it('should return 400 if email is missing', async () => {
-      await settingsController.updateSettings(mockReq as Request, mockRes as Response);
+      await settingsController.updateSettings(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(400);
     });
 
@@ -69,7 +71,7 @@ describe('Settings Controller', () => {
         email: 'test@test.com',
         githubIntegration: { encryptedToken: 'new_token', repoName: 'repo' }
       });
-      await settingsController.updateSettings(mockReq as Request, mockRes as Response);
+      await settingsController.updateSettings(mockReq as Request, mockRes as Response, mockNext);
       expect(settingsService.updateSettings).toHaveBeenCalledWith('test@test.com', {
         githubToken: 'new_token', obsidianRepo: undefined, storageProvider: undefined,
         s3Bucket: undefined, s3Region: undefined, s3AccessKeyId: undefined, s3SecretAccessKey: undefined
