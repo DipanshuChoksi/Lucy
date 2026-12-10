@@ -15,3 +15,13 @@
 - Provide other llms and its keys as well.
 - Currently we are checking twice before sending job inside the queue, and while processing it, it is because if the user sends the video, it is stored in the queue and then he removes the cred, then it will fail.
 - Create a name using a hash function. So that we can map the file name to the note. 
+- Provide a way to create notes directly.
+- Integrate AI model with that
+- Let user provide a resource. There you can implement the RAG as well.
+- In settings, create another sidebar to divide the multiple section into multiple pages
+- Ask deepseek to change the ui. It does not look appealing. It looks bland and soul-less.
+- Tests are failing, resolve that
+- Add observability, rate limitter.
+- Create Admin panel.
+- Support the local LLM.
+- Ask for the LLM provider.

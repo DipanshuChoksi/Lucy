@@ -76,7 +76,7 @@ export function RecentNotesGrid({ notes, loading }: RecentNotesGridProps) {
                 className="text-[15px] text-ink font-medium leading-snug line-clamp-2 group-hover:text-white transition-colors"
                 title={note.filename}
               >
-                {note.filename.replace(/\.(md|json)$/, "")}
+                {note.filename.replace(/\.(md)$/, "")}
               </h3>
             </div>
           </Link>

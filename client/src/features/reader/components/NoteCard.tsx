@@ -7,7 +7,7 @@ interface NoteCardProps {
 }
 
 export function NoteCard({ note, onDelete }: NoteCardProps) {
-  const displayName = note.filename.replace(/\.(md|json)$/, "");
+  const displayName = note.filename.replace(/\.(md)$/, "");
   const isGithub = note.storageType === "GITHUB";
 
   return (
