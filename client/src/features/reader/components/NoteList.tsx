@@ -1,14 +1,44 @@
+import { useEffect, useRef } from 'react';
 import { NoteMetadata } from '../types';
 import { NoteCard } from './NoteCard';
 
 interface NoteListProps {
   notes: NoteMetadata[];
   loading: boolean;
+  loadingMore?: boolean;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
   onRename?: (e: React.MouseEvent, id: number, currentFilename: string) => void;
   onDelete: (e: React.MouseEvent, id: number) => void;
 }
 
-export function NoteList({ notes, loading, onRename, onDelete }: NoteListProps) {
+export function NoteList({
+  notes,
+  loading,
+  loadingMore = false,
+  hasMore = false,
+  onLoadMore,
+  onRename,
+  onDelete,
+}: NoteListProps) {
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore || loading || loadingMore || !onLoadMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          onLoadMore();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, onLoadMore]);
   if (loading && !notes.length) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -80,6 +110,14 @@ export function NoteList({ notes, loading, onRename, onDelete }: NoteListProps) 
           </div>
         )}
       </div>
+
+      {hasMore && <div ref={sentinelRef} className="h-4" aria-hidden="true" />}
+
+      {loadingMore && (
+        <div className="flex justify-center py-4">
+          <div className="h-5 w-5 rounded-full border-2 border-hairline border-t-primary animate-spin" />
+        </div>
+      )}
     </div>
   );
 }

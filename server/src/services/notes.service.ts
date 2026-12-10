@@ -5,25 +5,48 @@ import { S3StorageAdapter } from './storage/s3.adapter';
 import { AppError } from '../errors/app-error';
 
 export class NotesService {
-  async getNotesList(email: string, searchQuery?: string) {
+  async getNotesList(email: string, searchQuery?: string, page = 1, limit = 12) {
     const user = await prisma.user.findUnique({
       where: { email },
-      include: {
-        files: {
-          where: searchQuery
-            ? { title: { contains: searchQuery, mode: 'insensitive' } }
-            : undefined,
-          orderBy: { createdAt: 'desc' },
-          include: { metadata: true },
-        },
-      },
+      select: { id: true },
     });
 
     if (!user) {
       throw new AppError('User not found.', 404);
     }
 
-    return user.files;
+    const where = {
+      userId: user.id,
+      ...(searchQuery
+        ? { title: { contains: searchQuery, mode: 'insensitive' as const } }
+        : {}),
+    };
+
+    const skip = (page - 1) * limit;
+
+    const [notes, total] = await Promise.all([
+      prisma.file.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        include: { metadata: true },
+        skip,
+        take: limit,
+      }),
+      prisma.file.count({ where }),
+    ]);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      notes,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasMore: page < totalPages,
+      },
+    };
   }
 
   private async getStorageContext(email: string, fileId: number) {

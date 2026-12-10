@@ -8,8 +8,12 @@ export default function NoteReader() {
   const {
     notes,
     loading,
+    loadingMore,
+    hasMore,
+    totalNotes,
     searchQuery,
     setSearchQuery,
+    loadMore,
     deleteNote,
   } = useNotes();
 
@@ -26,11 +30,14 @@ export default function NoteReader() {
         <NoteSearchBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          totalNotes={notes.length}
+          totalNotes={totalNotes}
         />
         <NoteList
           notes={notes}
           loading={loading}
+          loadingMore={loadingMore}
+          hasMore={hasMore}
+          onLoadMore={loadMore}
           onDelete={handleDelete}
         />
       </section>

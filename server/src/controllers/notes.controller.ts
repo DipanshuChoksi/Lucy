@@ -13,9 +13,11 @@ export class NotesController {
     }
 
     const q = req.query.q as string | undefined;
-    const notes = await notesService.getNotesList(email, q);
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(Math.max(1, Number(req.query.limit) || 12), 100);
+    const result = await notesService.getNotesList(email, q, page, limit);
 
-    return sendSuccess(res, { notes });
+    return sendSuccess(res, result);
   });
 
   getNoteContent = asyncHandler(async (req: Request, res: Response) => {
