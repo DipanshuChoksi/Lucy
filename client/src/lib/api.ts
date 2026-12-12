@@ -12,11 +12,26 @@ export async function apiFetch<T = any>(endpoint: string, options: RequestInit =
   }
 
   // Ensure credentials are included so the HttpOnly cookie is sent
-  const res = await fetch(`${API_URL}${endpoint}`, {
+  let res = await fetch(`${API_URL}${endpoint}`, {
     ...options,
     headers,
     credentials: 'include',
   });
+
+  if (res.status === 403 && isStateChanging) {
+    cachedCsrfToken = null;
+    const freshToken = await getCsrfToken();
+    headers.set('x-csrf-token', freshToken);
+    res = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      headers,
+      credentials: 'include',
+    });
+  }
+
+  if (endpoint === '/api/auth/logout') {
+    cachedCsrfToken = null;
+  }
 
   const data = await res.json();
 

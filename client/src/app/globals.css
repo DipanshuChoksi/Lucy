@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
@@ -69,9 +68,9 @@
   --color-error: #e5484d;
   --color-on-error: #ffffff;
 
-  --font-display: "SF Pro Display", "Geist", -apple-system, system-ui, sans-serif;
-  --font-text: "SF Pro Text", "Geist", -apple-system, system-ui, sans-serif;
-  --font-mono: "Linear Mono", "JetBrains Mono", ui-monospace, SF Mono, Menlo, monospace;
+  --font-display: "SF Pro Display", var(--font-geist), -apple-system, system-ui, sans-serif;
+  --font-text: "SF Pro Text", var(--font-geist), -apple-system, system-ui, sans-serif;
+  --font-mono: "Linear Mono", var(--font-jetbrains-mono), ui-monospace, SF Mono, Menlo, monospace;
 }
 
 html, body {

@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import toast from "react-hot-toast";
-import { Mail, Lock, UserPlus } from "lucide-react";
+import { Mail, Lock, UserPlus, Loader2, Eye, EyeOff } from "lucide-react";
 import { apiFetch, handleGoogleLogin } from "@/src/lib/api";
 
 const registerSchema = z.object({
@@ -20,6 +20,7 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 function Register() {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -91,11 +92,19 @@ function Register() {
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-tertiary" />
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 {...register("password")}
-                className="w-full bg-surface-2 border border-hairline text-ink rounded-md py-2 pl-9 pr-3.5 text-body-sm focus:border-primary-focus focus:ring-1 focus:ring-primary-focus transition-colors outline-none"
+                className="w-full bg-surface-2 border border-hairline text-ink rounded-md py-2 pl-9 pr-10 text-body-sm focus:border-primary-focus focus:ring-1 focus:ring-primary-focus transition-colors outline-none"
                 placeholder="••••••••"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-tertiary hover:text-ink-muted cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
             {errors.password && (
               <p className="text-caption text-red-400 mt-1">{errors.password.message}</p>
@@ -105,10 +114,11 @@ function Register() {
 
           <button
             type="submit"
-            className="w-full bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary text-button py-2 rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            disabled={isSubmitting}
+            className="w-full bg-primary hover:bg-primary-hover active:bg-primary-focus text-on-primary text-button py-2 rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <UserPlus className="w-4 h-4" />
-            Sign up
+            {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+            {isSubmitting ? "Signing up..." : "Sign up"}
           </button>
         </form>
 
