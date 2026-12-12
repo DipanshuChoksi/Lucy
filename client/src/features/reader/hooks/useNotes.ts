@@ -1,10 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
-import { apiFetch } from '@/src/lib/api';
-import { NoteMetadata } from '../types';
+import { useState, useEffect, useCallback } from "react";
+import { apiFetch } from "@/src/lib/api";
+import { NoteMetadata } from "../types";
 
-const MAX_NOTES_PER_PAGE = '12';
+const MAX_NOTES_PER_PAGE = "12";
 
-export function useNotes(initialSearch = '') {
+export function useNotes({
+  initialSearch = "",
+  notesPerPage = MAX_NOTES_PER_PAGE,
+}: { initialSearch?: string; notesPerPage?: string } = {}) {
   const [notes, setNotes] = useState<NoteMetadata[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -13,26 +16,24 @@ export function useNotes(initialSearch = '') {
   const [totalNotes, setTotalNotes] = useState(0);
   const [searchQuery, setSearchQuery] = useState(initialSearch);
 
-  const fetchNotes = useCallback(async (query: string, targetPage = 1, append = false) => {
-    if (append) {
-      setLoadingMore(true);
-    } else {
-      setLoading(true);
-    }
-
-    try {
-      const params = new URLSearchParams({
-        page: String(targetPage),
-        limit: MAX_NOTES_PER_PAGE,
-      });
-      if (query) {
-        params.set('q', query);
+  const fetchNotes = useCallback(
+    async (query: string, targetPage = 1, append = false) => {
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
       }
 
-      const response = await apiFetch(`/api/notes?${params.toString()}`);
-      if (response.ok) {
-        const resData = await response.json();
-        const payload = resData?.data;
+      try {
+        const params = new URLSearchParams({
+          page: String(targetPage),
+          limit: notesPerPage,
+        });
+        if (query) {
+          params.set("q", query);
+        }
+
+        const payload = await apiFetch(`/api/notes?${params.toString()}`);
         const notesList: NoteMetadata[] = payload?.notes || [];
         const pagination = payload?.pagination;
 
@@ -43,14 +44,15 @@ export function useNotes(initialSearch = '') {
         setPage(pagination?.page ?? targetPage);
         setHasMore(Boolean(pagination?.hasMore));
         setTotalNotes(pagination?.total ?? notesList.length);
+      } catch (error) {
+        console.error("Failed to load notes", error);
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
       }
-    } catch (error) {
-      console.error('Failed to load notes', error);
-    } finally {
-      setLoading(false);
-      setLoadingMore(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -68,56 +70,48 @@ export function useNotes(initialSearch = '') {
   const deleteNote = async (id: number): Promise<boolean> => {
     setLoading(true);
     try {
-      const response = await apiFetch(`/api/notes/${id}`, {
-        method: 'DELETE',
+      await apiFetch(`/api/notes/${id}`, {
+        method: "DELETE",
       });
-      if (response.ok) {
-        setNotes((prev) => prev.filter((n) => n.id !== id));
-        return true;
-      } else {
-        const data = await response.json().catch(() => ({}));
-        alert(data.error || 'Failed to delete note');
-        return false;
-      }
+      setNotes((prev) => prev.filter((n) => n.id !== id));
+      return true;
     } catch (error) {
-      console.error('Error deleting note:', error);
-      alert('Error deleting note');
+      console.error("Error deleting note:", error);
+      alert(error instanceof Error ? error.message : "Error deleting note");
       return false;
     } finally {
       setLoading(false);
     }
   };
 
-  const renameNote = async (id: number, currentFilename: string): Promise<boolean> => {
-    const currentName = currentFilename.replace(/\.md$/, '');
-    const newName = window.prompt('Enter new note name:', currentName);
+  const renameNote = async (
+    id: number,
+    currentFilename: string,
+  ): Promise<boolean> => {
+    const currentName = currentFilename.replace(/\.md$/, "");
+    const newName = window.prompt("Enter new note name:", currentName);
 
     if (!newName || newName === currentName) return false;
 
     setLoading(true);
     try {
-      const response = await apiFetch(`/api/notes/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+      const data = await apiFetch(`/api/notes/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ newFilename: newName }),
       });
-      if (response.ok) {
-        const resData = await response.json();
-        const updatedFile = resData?.data?.file || resData?.file;
-        if (updatedFile) {
-          setNotes((prev) =>
-            prev.map((n) => (n.id === id ? { ...n, filename: updatedFile.filename } : n))
-          );
-        }
-        return true;
-      } else {
-        const data = await response.json().catch(() => ({}));
-        alert(data.error || 'Failed to rename note');
-        return false;
+      const updatedFile = data?.file;
+      if (updatedFile) {
+        setNotes((prev) =>
+          prev.map((n) =>
+            n.id === id ? { ...n, filename: updatedFile.filename } : n,
+          ),
+        );
       }
+      return true;
     } catch (error) {
-      console.error('Error renaming note:', error);
-      alert('Error renaming note');
+      console.error("Error renaming note:", error);
+      alert(error instanceof Error ? error.message : "Error renaming note");
       return false;
     } finally {
       setLoading(false);
@@ -138,4 +132,3 @@ export function useNotes(initialSearch = '') {
     refetch: () => fetchNotes(searchQuery, 1, false),
   };
 }
-

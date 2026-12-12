@@ -24,22 +24,18 @@ export function useSettings() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const response = await apiFetch('/api/settings');
-        if (response.ok) {
-          const resData = await response.json();
-          const data = resData?.data || resData;
-          if (data) {
-            setFormData({
-              storageProvider: (data.storageProvider as StorageProvider) || 'GITHUB',
-              obsidianRepo: data.obsidianRepo || '',
-              githubToken: data.githubToken || '',
-              s3Bucket: data.s3Bucket || '',
-              s3Region: data.s3Region || '',
-              s3AccessKeyId: data.s3AccessKeyId || '',
-              s3SecretAccessKey: data.s3SecretAccessKey || '',
-              customPrompt: data.customPrompt || '',
-            });
-          }
+        const data = await apiFetch('/api/settings');
+        if (data) {
+          setFormData({
+            storageProvider: (data.storageProvider as StorageProvider) || 'GITHUB',
+            obsidianRepo: data.obsidianRepo || '',
+            githubToken: data.githubToken || '',
+            s3Bucket: data.s3Bucket || '',
+            s3Region: data.s3Region || '',
+            s3AccessKeyId: data.s3AccessKeyId || '',
+            s3SecretAccessKey: data.s3SecretAccessKey || '',
+            customPrompt: data.customPrompt || '',
+          });
         }
       } catch (error) {
         console.error('Failed to load settings:', error);
@@ -70,18 +66,13 @@ export function useSettings() {
     setSuccessMessage('');
 
     try {
-      const response = await apiFetch('/api/settings', {
+      await apiFetch('/api/settings', {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(formData),
       });
-
-      if (!response.ok) {
-        const resData = await response.json().catch(() => ({}));
-        throw new Error(resData.error || 'Failed to update settings');
-      }
 
       setIsSaving(false);
       setSaveSuccess(true);

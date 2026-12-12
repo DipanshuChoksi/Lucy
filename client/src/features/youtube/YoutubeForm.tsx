@@ -39,7 +39,7 @@ export const YoutubeForm: React.FC = () => {
 
   const onSubmit = async (values: YoutubeFormValues) => {
     try {
-      const response = await apiFetch('/api/youtube/process', {
+      const resData = await apiFetch('/api/youtube/process', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -47,15 +47,9 @@ export const YoutubeForm: React.FC = () => {
         body: JSON.stringify(values),
       });
 
-      const resData = await response.json();
-
-      if (!response.ok || !resData.success) {
-        throw new Error(resData.error || 'Failed to process video.');
-      }
-
       reset({ youtubeLink: '', storageProvider: values.storageProvider });
       toast.success(
-        resData.message || 'Video queued! It will be processed in the background.'
+        resData?.message || 'Video queued! It will be processed in the background.'
       );
     } catch (error: any) {
       console.error('Error processing video:', error);

@@ -12,7 +12,7 @@ import { apiFetch, handleGoogleLogin } from "@/src/lib/api";
 
 const registerSchema = z.object({
   email: z.string().trim().min(1, "Email is required").email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z.string().min(8, "Password must be at least 6 characters"),
 });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
@@ -34,16 +34,11 @@ function Register() {
     setError("");
 
     try {
-      const res = await apiFetch("/api/auth/register", {
+      await apiFetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to register");
-      }
 
       toast.success("Account created successfully");
       router.push("/");

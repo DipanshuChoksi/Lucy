@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import { YoutubeForm } from '@/src/features/youtube/YoutubeForm';
-import { useRecentNotes } from '@/src/features/dashboard/hooks/useRecentNotes';
 import { RecentNotesHeader } from '@/src/features/dashboard/components/RecentNotesHeader';
 import { RecentNotesGrid } from '@/src/features/dashboard/components/RecentNotesGrid';
 import { PageHeader } from '@/src/components/ui/PageHeader';
+import { useNotes } from '@/src/features/reader/hooks/useNotes';
 
 export default function Dashboard() {
-  const { recentNotes, loading } = useRecentNotes(3);
+  const { notes, loading } = useNotes({ notesPerPage: "3" });
   const [showIngestForm, setShowIngestForm] = useState(false);
 
   return (
@@ -47,7 +47,7 @@ export default function Dashboard() {
         <RecentNotesHeader />
 
         {/* Recent Notes Grid */}
-        <RecentNotesGrid notes={recentNotes} loading={loading} />
+        <RecentNotesGrid notes={notes} loading={loading} />
       </div>
     </main>
   );

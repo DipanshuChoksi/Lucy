@@ -34,16 +34,11 @@ function LoginForm() {
     setError("");
 
     try {
-      const res = await apiFetch("/api/auth/login", {
+      await apiFetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to login");
-      }
 
       toast.success("Logged in successfully");
       router.push("/");
