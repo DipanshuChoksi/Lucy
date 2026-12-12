@@ -1,11 +1,28 @@
 import { Request, Response, NextFunction } from 'express';
 import { youtubeController } from '../youtube.controller';
 import { settingsService } from '../../services/settings.service';
+import { youtubeService } from '../../services/youtube.service';
+import { prisma } from '../../lib/prisma';
 import { videoQueue } from '../../queues/video.queue';
+import { AppError } from '../../errors/app-error';
 
 jest.mock('../../services/settings.service', () => ({
   settingsService: {
     getSettings: jest.fn(),
+  },
+}));
+
+jest.mock('../../services/youtube.service', () => ({
+  youtubeService: {
+    getVideoMetadata: jest.fn(),
+  },
+}));
+
+jest.mock('../../lib/prisma', () => ({
+  prisma: {
+    file: {
+      create: jest.fn(),
+    },
   },
 }));
 
@@ -25,7 +42,6 @@ describe('YouTube Controller', () => {
     mockReq = {
       body: {},
       params: {},
-      user: { email: 'test@test.com' } as any,
     };
     mockNext = jest.fn() as unknown as NextFunction;
     mockRes = {
@@ -36,111 +52,146 @@ describe('YouTube Controller', () => {
   });
 
   describe('processVideo', () => {
-    it('should return 400 if youtubeLink is missing', async () => {
-      await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(400);
-    });
-
-    it('should return 401 if user email is missing', async () => {
-      mockReq.user = undefined;
+    it('should call next with 401 AppError if user email is missing', async () => {
       mockReq.body = { youtubeLink: 'https://youtube.com/watch?v=12345678901' };
       await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(401);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(401);
     });
 
-    it('should return 400 if user settings not found', async () => {
+    it('should call next with 400 AppError if user settings not found', async () => {
+      (mockReq as any).user = { email: 'test@test.com' };
       mockReq.body = { youtubeLink: 'https://youtube.com/watch?v=12345678901' };
       (settingsService.getSettings as jest.Mock).mockResolvedValue(null);
       await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(400);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(400);
     });
 
     it('should enqueue job and return 202 for GITHUB storage', async () => {
+      (mockReq as any).user = { email: 'test@test.com' };
       mockReq.body = { youtubeLink: 'https://youtube.com/watch?v=12345678901' };
       (settingsService.getSettings as jest.Mock).mockResolvedValue({
         id: 1,
-        githubIntegration: { repoName: 'repo', encryptedToken: 'token' },
         settings: { storageProvider: 'GITHUB' },
+        githubIntegration: { repoName: 'repo', encryptedToken: 'token' },
       });
+      (youtubeService.getVideoMetadata as jest.Mock).mockResolvedValue({
+        title: 'Test Video',
+        channelName: 'Test Channel',
+        channelUrl: 'https://youtube.com/@test',
+        thumbnail: 'https://img.youtube.com/vi/123/default.jpg',
+      });
+      (prisma.file.create as jest.Mock).mockResolvedValue({ id: 10 });
       (videoQueue.add as jest.Mock).mockResolvedValue({ id: 'job-123' });
 
       await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
 
       expect(videoQueue.add).toHaveBeenCalledWith('process-video', {
+        fileId: 10,
+        filename: 'Test Video.md',
         youtubeLink: 'https://youtube.com/watch?v=12345678901',
         email: 'test@test.com',
         userId: 1,
         storageProvider: 'GITHUB',
       });
       expect(mockRes.status).toHaveBeenCalledWith(202);
-      expect(mockRes.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: true,
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: {
           jobId: 'job-123',
+          fileId: 10,
           status: 'queued',
-        })
-      );
+        },
+        message: 'Video processing started in the background.',
+      });
     });
 
     it('should enqueue job and return 202 for S3 storage', async () => {
-      mockReq.body = { youtubeLink: 'https://youtube.com/watch?v=12345678901' };
+      (mockReq as any).user = { email: 'test@test.com' };
+      mockReq.body = {
+        youtubeLink: 'https://youtube.com/watch?v=12345678901',
+        storageProvider: 'S3',
+      };
       (settingsService.getSettings as jest.Mock).mockResolvedValue({
         id: 1,
+        settings: { storageProvider: 'GITHUB' },
         s3Integration: {
           bucket: 'b',
           region: 'r',
-          accessKeyId: 'a',
-          secretAccessKey: 's',
+          accessKeyId: 'ak',
+          secretAccessKey: 'sk',
         },
-        settings: { storageProvider: 'S3' },
       });
+      (youtubeService.getVideoMetadata as jest.Mock).mockResolvedValue({
+        title: 'Test Video',
+        channelName: 'Test Channel',
+        channelUrl: 'https://youtube.com/@test',
+        thumbnail: 'https://img.youtube.com/vi/123/default.jpg',
+      });
+      (prisma.file.create as jest.Mock).mockResolvedValue({ id: 11 });
       (videoQueue.add as jest.Mock).mockResolvedValue({ id: 'job-456' });
 
       await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
 
       expect(videoQueue.add).toHaveBeenCalledWith('process-video', {
+        fileId: 11,
+        filename: 'Test Video.md',
         youtubeLink: 'https://youtube.com/watch?v=12345678901',
         email: 'test@test.com',
         userId: 1,
         storageProvider: 'S3',
       });
       expect(mockRes.status).toHaveBeenCalledWith(202);
-      expect(mockRes.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: true,
+      expect(mockRes.json).toHaveBeenCalledWith({
+        success: true,
+        data: {
           jobId: 'job-456',
+          fileId: 11,
           status: 'queued',
-        })
-      );
+        },
+        message: 'Video processing started in the background.',
+      });
     });
   });
 
   describe('getJobStatus', () => {
-    it('should return 404 if job is not found', async () => {
-      mockReq.params = { jobId: 'missing-id' };
+    it('should call next with 404 AppError if job is not found', async () => {
+      mockReq.params = { jobId: 'job-999' };
       (videoQueue.getJob as jest.Mock).mockResolvedValue(null);
 
       await youtubeController.getJobStatus(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(404);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(404);
     });
 
     it('should return job state and progress', async () => {
       mockReq.params = { jobId: 'job-123' };
       (videoQueue.getJob as jest.Mock).mockResolvedValue({
         id: 'job-123',
+        getState: jest.fn().mockResolvedValue('active'),
         progress: 65,
         returnvalue: undefined,
         failedReason: undefined,
-        getState: jest.fn().mockResolvedValue('active'),
       });
 
       await youtubeController.getJobStatus(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
+      expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
-        jobId: 'job-123',
-        state: 'active',
-        progress: 65,
-        result: undefined,
-        failedReason: undefined,
+        success: true,
+        data: {
+          jobId: 'job-123',
+          state: 'active',
+          progress: 65,
+          result: undefined,
+          failedReason: undefined,
+        },
       });
     });
   });

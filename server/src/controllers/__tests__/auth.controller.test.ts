@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { getCsrfToken, register, login, googleCallback, logout, me } from '../auth.controller';
+import { AppError } from '../../errors/app-error';
 import { authService } from '../../services/auth.service';
 import * as csrfMiddleware from '../../middlewares/csrf.middleware';
 import * as authUtil from '../../utils/auth.util';
@@ -53,37 +54,29 @@ describe('Auth Controller', () => {
   });
 
   describe('register', () => {
-    it('should return 400 if email or password missing', async () => {
-      await register(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(400);
-      expect(mockRes.json).toHaveBeenCalledWith({
-        success: false,
-        error: 'Email and password are required',
-      });
+    it('should call next with 400 AppError if email or password missing', async () => {
+      register(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(400);
     });
 
-    it('should return 400 if password is too short', async () => {
+    it('should call next with 400 AppError if password is too short', async () => {
       mockReq.body = { email: 'test@test.com', password: 'short' };
       await register(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(400);
-      expect(mockRes.json).toHaveBeenCalledWith({
-        success: false,
-        error: 'Password must be at least 8 characters long',
-      });
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(400);
     });
 
-    it('should return 409 if user already exists', async () => {
+    it('should call next with 409 AppError if user already exists', async () => {
       mockReq.body = { email: 'test@test.com', password: 'password123' };
-      const err: any = new Error('User already exists');
-      err.statusCode = 409;
-      (authService.registerUser as jest.Mock).mockRejectedValue(err);
+      (authService.registerUser as jest.Mock).mockRejectedValue(new AppError('User already exists', 409));
 
       await register(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(409);
-      expect(mockRes.json).toHaveBeenCalledWith({
-        success: false,
-        error: 'User already exists',
-      });
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(409);
     });
 
     it('should register user and set cookie', async () => {
@@ -104,27 +97,21 @@ describe('Auth Controller', () => {
   });
 
   describe('login', () => {
-    it('should return 400 if email or password missing', async () => {
+    it('should call next with 400 AppError if email or password missing', async () => {
       await login(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(400);
-      expect(mockRes.json).toHaveBeenCalledWith({
-        success: false,
-        error: 'Email and password are required',
-      });
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(400);
     });
 
-    it('should return 401 on invalid credentials (user not found or invalid password)', async () => {
+    it('should call next with 401 AppError on invalid credentials (user not found or invalid password)', async () => {
       mockReq.body = { email: 'test@test.com', password: 'password123' };
-      const err: any = new Error('Invalid credentials');
-      err.statusCode = 401;
-      (authService.loginUser as jest.Mock).mockRejectedValue(err);
+      (authService.loginUser as jest.Mock).mockRejectedValue(new AppError('Invalid credentials', 401));
 
       await login(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(401);
-      expect(mockRes.json).toHaveBeenCalledWith({
-        success: false,
-        error: 'Invalid credentials',
-      });
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(401);
     });
 
     it('should login user and set cookie', async () => {

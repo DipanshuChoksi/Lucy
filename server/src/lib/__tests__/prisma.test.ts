@@ -29,11 +29,14 @@ describe('Prisma setup', () => {
   });
 
   it('should initialize PrismaClient with PrismaPg adapter and Pool', () => {
+    const { Pool: MockPool } = require('pg');
+    const { PrismaPg: MockPrismaPg } = require('@prisma/adapter-pg');
+    const { PrismaClient: MockPrismaClient } = require('@prisma/client');
     const { prisma } = require('../prisma');
 
-    expect(Pool).toHaveBeenCalledTimes(1);
-    expect(PrismaPg).toHaveBeenCalledTimes(1);
-    expect(PrismaClient).toHaveBeenCalledTimes(1);
+    expect(MockPool).toHaveBeenCalledTimes(1);
+    expect(MockPrismaPg).toHaveBeenCalledTimes(1);
+    expect(MockPrismaClient).toHaveBeenCalledTimes(1);
     
     // In test environment (which is not 'production'), it sets global.prisma
     expect(global.prisma).toBe(prisma);

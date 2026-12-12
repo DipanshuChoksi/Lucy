@@ -8,6 +8,11 @@ import { prisma } from '../../lib/prisma';
 import { GitHubStorageAdapter } from '../../services/storage/github.adapter';
 import { S3StorageAdapter } from '../../services/storage/s3.adapter';
 
+jest.mock('../../queues/video.queue', () => ({
+  VIDEO_QUEUE_NAME: 'video-processing',
+  videoQueue: { add: jest.fn(), getJob: jest.fn() },
+}));
+
 jest.mock('../../services/youtube.service', () => ({
   youtubeService: {
     extractText: jest.fn(),
@@ -31,6 +36,7 @@ jest.mock('../../lib/prisma', () => ({
   prisma: {
     file: {
       create: jest.fn(),
+      update: jest.fn(),
     },
   },
 }));
@@ -98,12 +104,12 @@ describe('Video Worker', () => {
 
     const result = await processVideoJob(job);
 
-    expect(mockPush).toHaveBeenCalledWith('repo', 'Video Title.json', 'notes');
-    expect(prisma.file.create).toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith('repo', 'test.md', 'notes');
+    expect(prisma.file.update).toHaveBeenCalled();
     expect(job.updateProgress).toHaveBeenCalledWith(100);
     expect(result).toEqual({
-      title: 'Video Title',
-      filename: 'Video Title.json',
+      title: 'test',
+      filename: 'test.md',
       target: 'repo',
       summary: 'notes',
     });
@@ -144,8 +150,8 @@ describe('Video Worker', () => {
 
     const result = await processVideoJob(job);
 
-    expect(mockPush).toHaveBeenCalledWith('b', 'Video Title.json', 'notes');
-    expect(prisma.file.create).toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith('b', 'test.md', 'notes');
+    expect(prisma.file.update).toHaveBeenCalled();
     expect(result.target).toBe('b');
   });
 });

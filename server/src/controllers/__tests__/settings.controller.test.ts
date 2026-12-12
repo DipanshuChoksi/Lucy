@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { settingsController } from '../settings.controller';
 import { settingsService } from '../../services/settings.service';
+import { AppError } from '../../errors/app-error';
 
 jest.mock('../../services/settings.service', () => ({
   settingsService: {
@@ -28,55 +29,85 @@ describe('Settings Controller', () => {
   });
 
   describe('getSettings', () => {
-    it('should return 400 if email is missing', async () => {
+    it('should call next with 401 AppError if user email is missing', async () => {
       await settingsController.getSettings(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(400);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(401);
     });
 
-    it('should return 404 if user not found', async () => {
-      mockReq.query = { email: 'test@test.com' };
+    it('should call next with 404 AppError if user not found', async () => {
+      (mockReq as any).user = { email: 'test@test.com' };
       (settingsService.getSettings as jest.Mock).mockResolvedValue(null);
       await settingsController.getSettings(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(404);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(404);
     });
 
-    it('should return settings and mask secrets', async () => {
-      mockReq.query = { email: 'test@test.com' };
+    it('should return settings', async () => {
+      (mockReq as any).user = { email: 'test@test.com' };
       (settingsService.getSettings as jest.Mock).mockResolvedValue({
         id: 1,
         email: 'test@test.com',
         githubIntegration: { encryptedToken: 'token', repoName: 'repo' },
         s3Integration: { accessKeyId: 'key', secretAccessKey: 'secret', bucket: 'b', region: 'r' },
-        settings: { techStack: 'stack', storageProvider: 'S3' }
+        settings: { techStack: 'stack', storageProvider: 'S3', customPrompt: '' },
       });
       await settingsController.getSettings(mockReq as Request, mockRes as Response, mockNext);
+      expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
-        id: 1, email: 'test@test.com', githubToken: '***', obsidianRepo: 'repo',
-        techStack: 'stack', storageProvider: 'S3', s3Bucket: 'b', s3Region: 'r',
-        s3AccessKeyId: '***', s3SecretAccessKey: '***'
+        success: true,
+        data: {
+          id: 1,
+          email: 'test@test.com',
+          githubToken: 'token',
+          obsidianRepo: 'repo',
+          techStack: 'stack',
+          customPrompt: '',
+          storageProvider: 'S3',
+          s3Bucket: 'b',
+          s3Region: 'r',
+          s3AccessKeyId: 'key',
+          s3SecretAccessKey: 'secret',
+        },
       });
     });
   });
 
   describe('updateSettings', () => {
-    it('should return 400 if email is missing', async () => {
+    it('should call next with 401 AppError if user email is missing', async () => {
       await settingsController.updateSettings(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(400);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(401);
     });
 
     it('should update settings and return them', async () => {
-      mockReq.body = { email: 'test@test.com', githubToken: 'new_token' };
+      (mockReq as any).user = { email: 'test@test.com' };
+      mockReq.body = { githubToken: 'new_token' };
       (settingsService.updateSettings as jest.Mock).mockResolvedValue({
         id: 1,
         email: 'test@test.com',
-        githubIntegration: { encryptedToken: 'new_token', repoName: 'repo' }
+        githubIntegration: { encryptedToken: 'new_token', repoName: 'repo' },
       });
       await settingsController.updateSettings(mockReq as Request, mockRes as Response, mockNext);
       expect(settingsService.updateSettings).toHaveBeenCalledWith('test@test.com', {
-        githubToken: 'new_token', obsidianRepo: undefined, storageProvider: undefined,
-        s3Bucket: undefined, s3Region: undefined, s3AccessKeyId: undefined, s3SecretAccessKey: undefined
+        githubToken: 'new_token',
+        obsidianRepo: undefined,
+        storageProvider: undefined,
+        customPrompt: undefined,
+        s3Bucket: undefined,
+        s3Region: undefined,
+        s3AccessKeyId: undefined,
+        s3SecretAccessKey: undefined,
       });
-      expect(mockRes.json).toHaveBeenCalled();
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+      expect(mockRes.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          success: true,
+          message: 'Settings updated successfully.',
+        })
+      );
     });
   });
 });

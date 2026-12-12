@@ -33,20 +33,21 @@ describe('Notes Controller', () => {
   });
 
   describe('getNotesList', () => {
-    it('should return 401 if user/email is missing', async () => {
+    it('should call next with 401 AppError if user/email is missing', async () => {
       await notesController.getNotesList(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(401);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(401);
     });
 
-    it('should return 404 if user not found', async () => {
+    it('should call next with 404 AppError if user not found', async () => {
       mockReq.query = { email: 'test@test.com' };
       (notesService.getNotesList as jest.Mock).mockRejectedValue(new AppError('User not found.', 404));
 
       await notesController.getNotesList(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(404);
-      expect(mockRes.json).toHaveBeenCalledWith(
-        expect.objectContaining({ success: false, error: 'User not found.' })
-      );
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(404);
     });
 
     it('should return notes if user is found', async () => {
@@ -58,32 +59,38 @@ describe('Notes Controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: true,
-        data: { notes: files },
+        data: files,
       });
     });
   });
 
   describe('getNoteContent', () => {
-    it('should return 401 if email missing', async () => {
+    it('should call next with 401 AppError if email missing', async () => {
       mockReq.params = { id: '1' };
       await notesController.getNoteContent(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(401);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(401);
     });
 
-    it('should return 400 if id is missing or invalid', async () => {
+    it('should call next with 400 AppError if id is missing or invalid', async () => {
       mockReq.query = { email: 'test@test.com' };
       mockReq.params = { id: 'invalid' };
       await notesController.getNoteContent(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(400);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(400);
     });
 
-    it('should return 404 if note not found', async () => {
+    it('should call next with 404 AppError if note not found', async () => {
       mockReq.query = { email: 'test@test.com' };
       mockReq.params = { id: '1' };
       (notesService.getNoteContent as jest.Mock).mockRejectedValue(new AppError('File not found.', 404));
 
       await notesController.getNoteContent(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(404);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(404);
     });
 
     it('should get note content successfully', async () => {
@@ -110,19 +117,22 @@ describe('Notes Controller', () => {
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: true,
+        data: null,
         message: 'Note deleted successfully.',
       });
     });
   });
 
   describe('renameNote', () => {
-    it('should return 400 if newFilename is missing', async () => {
+    it('should call next with 400 AppError if newFilename is missing', async () => {
       mockReq.query = { email: 'test@test.com' };
       mockReq.params = { id: '1' };
       mockReq.body = {};
 
       await notesController.renameNote(mockReq as Request, mockRes as Response, mockNext);
-      expect(mockRes.status).toHaveBeenCalledWith(400);
+      await new Promise(process.nextTick);
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(400);
     });
 
     it('should rename note successfully', async () => {
