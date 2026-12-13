@@ -50,6 +50,14 @@ export class AuthService {
 
     return user;
   }
+
+  async updatePassword(email: string, newPassword: string) {
+    const passwordHash = await argon2.hash(newPassword);
+    return prisma.user.update({
+      where: { email },
+      data: { passwordHash },
+    });
+  }
 }
 
 export const authService = new AuthService();

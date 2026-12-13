@@ -1,7 +1,18 @@
 import { Router } from 'express';
 import passport from 'passport';
 import { authenticateToken, googleStrategy } from '../middlewares/auth.middleware';
-import { getCsrfToken, googleCallback, login, logout, me, register } from '../controllers/auth.controller';
+import {
+  forgotPassword,
+  getCsrfToken,
+  googleCallback,
+  login,
+  logout,
+  me,
+  register,
+  resendOtp,
+  resetPassword,
+  verifyOtp,
+} from '../controllers/auth.controller';
 
 const router = Router();
 
@@ -11,6 +22,10 @@ router.get('/csrf-token', getCsrfToken);
 router.post('/login', login);
 router.post('/logout', logout);
 router.get('/me', authenticateToken, me);
+router.post('/forgot-password', forgotPassword);
+router.post('/resend-otp', resendOtp);
+router.post('/verify-otp', verifyOtp);
+router.post('/reset-password', resetPassword);
 
 // Configure Google Strategy
 passport.use(googleStrategy);
