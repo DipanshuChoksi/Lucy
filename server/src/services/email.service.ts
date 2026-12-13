@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { EnvVar } from '../constants/env';
 
 export interface SendEmailOptions {
   to: string;
@@ -12,16 +13,18 @@ class EmailService {
 
   private getTransporter(): nodemailer.Transporter {
     if (!this.transporter) {
-      const port = Number(process.env.SMTP_PORT) || 587;
+      const port = Number(EnvVar.SMTP_PORT || '587');
+      const smtpUser = EnvVar.SMTP_USER;
+      const smtpPass = EnvVar.SMTP_PASS;
       this.transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST || 'localhost',
+        host: EnvVar.SMTP_HOST || 'localhost',
         port,
         secure: port === 465,
         auth:
-          process.env.SMTP_USER && process.env.SMTP_PASS
+          smtpUser && smtpPass
             ? {
-                user: process.env.SMTP_USER,
-                pass: process.env.SMTP_PASS,
+                user: smtpUser,
+                pass: smtpPass,
               }
             : undefined,
       });
@@ -33,7 +36,7 @@ class EmailService {
    * Generic email sender that can be reused for any email type (OTP, welcome, notifications, etc.).
    */
   async sendEmail({ to, subject, html, text }: SendEmailOptions): Promise<void> {
-    const from = process.env.SMTP_FROM || 'Lucy <noreply@lucy.app>';
+    const from = EnvVar.SMTP_FROM;
     const transporter = this.getTransporter();
 
     await transporter.sendMail({

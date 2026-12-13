@@ -14,6 +14,8 @@ import {
 import { sendSuccess } from "../utils/response.util";
 import { asyncHandler } from "../utils/async-handler.util";
 import { AppError } from "../errors/app-error";
+import { HttpStatus } from "../constants/http-status";
+import { EnvVar } from "../constants/env";
 
 export const getCsrfToken = (req: Request, res: Response) => {
   const token = generateToken(req, res);
@@ -23,7 +25,7 @@ export const getCsrfToken = (req: Request, res: Response) => {
 export const register = asyncHandler(async (req: Request, res: Response) => {
   const validation = validateRegisterInput(req.body);
   if (!validation.isValid) {
-    throw new AppError(validation.error || "Invalid input", 400);
+    throw new AppError(validation.error || "Invalid input", HttpStatus.BAD_REQUEST);
   }
 
   const { email, password } = req.body as { email: string; password: string };
@@ -34,14 +36,14 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
     res,
     { id: user.id, email: user.email },
     "User registered successfully",
-    201
+    HttpStatus.CREATED
   );
 });
 
 export const login = asyncHandler(async (req: Request, res: Response) => {
   const validation = validateLoginInput(req.body);
   if (!validation.isValid) {
-    throw new AppError(validation.error || "Invalid input", 400);
+    throw new AppError(validation.error || "Invalid input", HttpStatus.BAD_REQUEST);
   }
 
   const { email, password } = req.body as { email: string; password: string };
@@ -57,13 +59,14 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 
 export const googleCallback = (req: Request, res: Response) => {
   const user = req.user;
+  const frontendUrl = EnvVar.FRONTEND_URL || "http://localhost:3000";
   if (user?.id) {
     setTokenCookie(res, user.id);
-    res.redirect(process.env.FRONTEND_URL || "http://localhost:3000");
+    res.redirect(frontendUrl || "http://localhost:3000");
   } else {
     res.redirect(
-      process.env.FRONTEND_URL
-        ? `${process.env.FRONTEND_URL}/login`
+      frontendUrl
+        ? `${frontendUrl}/login`
         : "http://localhost:3000/login"
     );
   }
@@ -77,7 +80,7 @@ export const logout = (_req: Request, res: Response) => {
 export const me = (req: Request, res: Response) => {
   const user = req.user;
   if (!user) {
-    throw new AppError("Unauthorized", 401);
+    throw new AppError("Unauthorized", HttpStatus.UNAUTHORIZED);
   }
 
   return sendSuccess(res, {
@@ -89,7 +92,7 @@ export const me = (req: Request, res: Response) => {
 export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
   const validation = validateForgotPasswordInput(req.body);
   if (!validation.isValid) {
-    throw new AppError(validation.error || "Invalid input", 400);
+    throw new AppError(validation.error || "Invalid input", HttpStatus.BAD_REQUEST);
   }
 
   const email = (req.body.email as string).trim().toLowerCase();
@@ -110,7 +113,7 @@ export const forgotPassword = asyncHandler(async (req: Request, res: Response) =
 export const resendOtp = asyncHandler(async (req: Request, res: Response) => {
   const validation = validateForgotPasswordInput(req.body);
   if (!validation.isValid) {
-    throw new AppError(validation.error || "Invalid input", 400);
+    throw new AppError(validation.error || "Invalid input", HttpStatus.BAD_REQUEST);
   }
 
   const email = (req.body.email as string).trim().toLowerCase();
@@ -118,7 +121,7 @@ export const resendOtp = asyncHandler(async (req: Request, res: Response) => {
   if (remaining > 0) {
     throw new AppError(
       `Please wait ${remaining} seconds before requesting a new OTP.`,
-      429
+      HttpStatus.TOO_MANY_REQUESTS
     );
   }
 
@@ -138,7 +141,7 @@ export const resendOtp = asyncHandler(async (req: Request, res: Response) => {
 export const verifyOtp = asyncHandler(async (req: Request, res: Response) => {
   const validation = validateVerifyOtpInput(req.body);
   if (!validation.isValid) {
-    throw new AppError(validation.error || "Invalid input", 400);
+    throw new AppError(validation.error || "Invalid input", HttpStatus.BAD_REQUEST);
   }
 
   const email = (req.body.email as string).trim().toLowerCase();
@@ -146,7 +149,7 @@ export const verifyOtp = asyncHandler(async (req: Request, res: Response) => {
 
   const result = await otpService.verifyOtp(email, otp, false);
   if (!result.valid) {
-    throw new AppError(result.error || "Invalid or expired OTP", 400);
+    throw new AppError(result.error || "Invalid or expired OTP", HttpStatus.BAD_REQUEST);
   }
 
   return sendSuccess(res, null, "OTP verified successfully");
@@ -155,7 +158,7 @@ export const verifyOtp = asyncHandler(async (req: Request, res: Response) => {
 export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
   const validation = validateResetPasswordInput(req.body);
   if (!validation.isValid) {
-    throw new AppError(validation.error || "Invalid input", 400);
+    throw new AppError(validation.error || "Invalid input", HttpStatus.BAD_REQUEST);
   }
 
   const email = (req.body.email as string).trim().toLowerCase();
@@ -164,12 +167,12 @@ export const resetPassword = asyncHandler(async (req: Request, res: Response) =>
 
   const result = await otpService.verifyOtp(email, otp, true);
   if (!result.valid) {
-    throw new AppError(result.error || "Invalid or expired OTP", 400);
+    throw new AppError(result.error || "Invalid or expired OTP", HttpStatus.BAD_REQUEST);
   }
 
   const user = await authService.findUserByEmail(email);
   if (!user) {
-    throw new AppError("User not found", 404);
+    throw new AppError("User not found", HttpStatus.NOT_FOUND);
   }
 
   await authService.updatePassword(email, newPassword);

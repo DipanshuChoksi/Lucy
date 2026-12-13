@@ -4,12 +4,13 @@ import { validateNoteId, validateRenameNoteInput } from '../validators/notes.val
 import { sendSuccess } from '../utils/response.util';
 import { asyncHandler } from '../utils/async-handler.util';
 import { AppError } from '../errors/app-error';
+import { HttpStatus } from '../constants/http-status';
 
 export class NotesController {
   getNotesList = asyncHandler(async (req: Request, res: Response) => {
     const email = req.user?.email || (req.query.email as string);
     if (!email) {
-      throw new AppError('Unauthorized', 401);
+      throw new AppError('Unauthorized', HttpStatus.UNAUTHORIZED);
     }
 
     const q = req.query.q as string | undefined;
@@ -23,12 +24,12 @@ export class NotesController {
   getNoteContent = asyncHandler(async (req: Request, res: Response) => {
     const email = req.user?.email || (req.query.email as string);
     if (!email) {
-      throw new AppError('Unauthorized', 401);
+      throw new AppError('Unauthorized', HttpStatus.UNAUTHORIZED);
     }
 
     const idValidation = validateNoteId(req.params.id);
     if (!idValidation.isValid || idValidation.id === undefined) {
-      throw new AppError(idValidation.error || 'id is required', 400);
+      throw new AppError(idValidation.error || 'id is required', HttpStatus.BAD_REQUEST);
     }
 
     const content = await notesService.getNoteContent(email, idValidation.id);
@@ -39,12 +40,12 @@ export class NotesController {
   deleteNote = asyncHandler(async (req: Request, res: Response) => {
     const email = req.user?.email || (req.query.email as string);
     if (!email) {
-      throw new AppError('Unauthorized', 401);
+      throw new AppError('Unauthorized', HttpStatus.UNAUTHORIZED);
     }
 
     const idValidation = validateNoteId(req.params.id);
     if (!idValidation.isValid || idValidation.id === undefined) {
-      throw new AppError(idValidation.error || 'id is required', 400);
+      throw new AppError(idValidation.error || 'id is required', HttpStatus.BAD_REQUEST);
     }
 
     await notesService.deleteNote(email, idValidation.id);
@@ -55,17 +56,17 @@ export class NotesController {
   renameNote = asyncHandler(async (req: Request, res: Response) => {
     const email = req.user?.email || (req.query.email as string);
     if (!email) {
-      throw new AppError('Unauthorized', 401);
+      throw new AppError('Unauthorized', HttpStatus.UNAUTHORIZED);
     }
 
     const idValidation = validateNoteId(req.params.id);
     if (!idValidation.isValid || idValidation.id === undefined) {
-      throw new AppError(idValidation.error || 'id is required', 400);
+      throw new AppError(idValidation.error || 'id is required', HttpStatus.BAD_REQUEST);
     }
 
     const bodyValidation = validateRenameNoteInput(req.body);
     if (!bodyValidation.isValid || !bodyValidation.sanitizedFilename) {
-      throw new AppError(bodyValidation.error || 'newFilename is required', 400);
+      throw new AppError(bodyValidation.error || 'newFilename is required', HttpStatus.BAD_REQUEST);
     }
 
     const updatedFile = await notesService.renameNote(

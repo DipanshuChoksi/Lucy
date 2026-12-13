@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import { EnvVar } from './constants/env';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import passport from 'passport';
@@ -14,7 +15,7 @@ import { errorHandler } from './middlewares/error.middleware';
 const app = express();
 
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin:  EnvVar.FRONTEND_URL || 'http://localhost:3000',
   credentials: true,
 }));
 

@@ -3,17 +3,18 @@ import { settingsService } from '../services/settings.service';
 import { asyncHandler } from '../utils/async-handler.util';
 import { sendSuccess } from '../utils/response.util';
 import { AppError } from '../errors/app-error';
+import { HttpStatus } from '../constants/http-status';
 
 export class SettingsController {
   getSettings = asyncHandler(async (req: Request, res: Response) => {
     const email = (req as any).user?.email;
     if (!email) {
-      throw new AppError('Unauthorized', 401);
+      throw new AppError('Unauthorized', HttpStatus.UNAUTHORIZED);
     }
 
     const user = await settingsService.getSettings(email);
     if (!user) {
-      throw new AppError('User not found', 404);
+      throw new AppError('User not found', HttpStatus.NOT_FOUND);
     }
 
     return sendSuccess(res, {
@@ -34,7 +35,7 @@ export class SettingsController {
   updateSettings = asyncHandler(async (req: Request, res: Response) => {
     const email = (req as any).user?.email;
     if (!email) {
-      throw new AppError('Unauthorized', 401);
+      throw new AppError('Unauthorized', HttpStatus.UNAUTHORIZED);
     }
 
     const {

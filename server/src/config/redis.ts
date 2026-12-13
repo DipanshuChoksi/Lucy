@@ -1,17 +1,19 @@
 import { ConnectionOptions } from 'bullmq';
+import { EnvVar } from '../constants/env';
 
 export function getRedisConnection(): ConnectionOptions {
-  if (process.env.REDIS_URL) {
+  const redisUrl = EnvVar.REDIS_URL;
+  if (redisUrl) {
     return {
-      url: process.env.REDIS_URL,
+      url: redisUrl,
       maxRetriesPerRequest: null,
     };
   }
 
   return {
-    host: process.env.REDIS_HOST || '127.0.0.1',
-    port: Number(process.env.REDIS_PORT) || 6379,
-    password: process.env.REDIS_PASSWORD || undefined,
+    host: EnvVar.REDIS_HOST || '127.0.0.1',
+    port: Number(EnvVar.REDIS_PORT || '6379'),
+    password: EnvVar.REDIS_PASSWORD,
     maxRetriesPerRequest: null,
   };
 }

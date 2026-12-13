@@ -1,4 +1,5 @@
 import { StorageAdapter, NoteMetadata } from './storage.adapter';
+import { HttpStatus } from '../../constants/http-status';
 
 export class GitHubStorageAdapter implements StorageAdapter {
   private githubToken: string;
@@ -61,7 +62,7 @@ export class GitHubStorageAdapter implements StorageAdapter {
 
       clearTimeout(timeoutId);
 
-      if (response.status === 403 || response.status === 429) {
+      if (response.status === HttpStatus.FORBIDDEN || response.status === HttpStatus.TOO_MANY_REQUESTS) {
         const rateLimitReset = response.headers.get('x-ratelimit-reset');
         if (rateLimitReset) {
           const resetDate = new Date(parseInt(rateLimitReset) * 1000);
@@ -74,10 +75,10 @@ export class GitHubStorageAdapter implements StorageAdapter {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         console.error('GitHub API Error:', errorData);
-        if (response.status === 404) {
+        if (response.status === HttpStatus.NOT_FOUND) {
           throw new Error(`GitHub repository not found or no access. Please check the repository name in your settings and ensure your token has access.`);
         }
-        if (response.status === 401) {
+        if (response.status === HttpStatus.UNAUTHORIZED) {
           throw new Error(`GitHub token is invalid or expired. Please check your GitHub token in settings.`);
         }
         throw new Error(`Failed to push to GitHub: ${response.status} ${response.statusText}`);
@@ -104,7 +105,7 @@ export class GitHubStorageAdapter implements StorageAdapter {
       });
 
       if (!response.ok) {
-        if (response.status === 404) {
+        if (response.status === HttpStatus.NOT_FOUND) {
           return []; // Repo or path not found, maybe empty
         }
         throw new Error(`Failed to list GitHub notes: ${response.statusText}`);
@@ -164,7 +165,7 @@ export class GitHubStorageAdapter implements StorageAdapter {
       });
 
       if (!getResponse.ok) {
-        if (getResponse.status === 404) return; // Already deleted or doesn't exist
+        if (getResponse.status === HttpStatus.NOT_FOUND) return; // Already deleted or doesn't exist
         throw new Error(`Failed to get note sha before deletion: ${getResponse.statusText}`);
       }
 

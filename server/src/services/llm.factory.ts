@@ -1,13 +1,14 @@
 import { ILLMService } from './llm.interface';
 import { GeminiLLMService } from './llm.service';
 import { LocalLLMService } from './local-llm.service';
+import { EnvVar, getEnv } from '../constants/env';
 
 export class LLMFactory {
   private static instance: ILLMService;
 
   public static getService(): ILLMService {
     if (!this.instance) {
-      const provider = process.env.LLM_PROVIDER?.toLowerCase() || 'gemini';
+      const provider = getEnv(EnvVar.LLM_PROVIDER, 'gemini')?.toLowerCase() || 'gemini';
       
       if (provider === 'local') {
         console.log('Initializing Local LLM Service...');
