@@ -7,6 +7,7 @@ import { asyncHandler } from '../utils/async-handler.util';
 import { sendSuccess } from '../utils/response.util';
 import { AppError } from '../errors/app-error';
 import { HttpStatus } from '../constants/http-status';
+import { DEFAULT_LLM_PROVIDER } from '../constants/llm';
 
 export class YouTubeController {
   processVideo = asyncHandler(async (req: Request, res: Response) => {
@@ -46,6 +47,18 @@ export class YouTubeController {
           400
         );
       }
+    }
+
+    const activeProvider = userSettings.settings?.llmProvider || DEFAULT_LLM_PROVIDER;
+    const activeLlmKey = userSettings.llmApiKeys?.find(
+      (k) => k.provider === activeProvider
+    )?.encryptedApiKey;
+
+    if (!activeLlmKey) {
+      throw new AppError(
+        `API key for ${activeProvider} is not configured in settings.`,
+        HttpStatus.BAD_REQUEST
+      );
     }
 
     const metadata = await youtubeService.getVideoMetadata(youtubeLink);

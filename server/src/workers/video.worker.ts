@@ -12,6 +12,11 @@ import { StorageAdapter } from '../services/storage/storage.adapter';
 import { GitHubStorageAdapter } from '../services/storage/github.adapter';
 import { S3StorageAdapter } from '../services/storage/s3.adapter';
 import { prisma } from '../lib/prisma';
+import {
+  DEFAULT_LLM_MODEL,
+  DEFAULT_LLM_PROVIDER,
+  isSupportedProvider,
+} from '../constants/llm';
 
 export async function processVideoJob(
   job: Job<VideoProcessingJobData, VideoProcessingJobResult>
@@ -32,9 +37,27 @@ export async function processVideoJob(
     throw new Error('User settings not found.');
   }
 
+  const activeProviderRaw = userSettings.settings?.llmProvider || DEFAULT_LLM_PROVIDER;
+  const activeProvider = isSupportedProvider(activeProviderRaw)
+    ? activeProviderRaw
+    : DEFAULT_LLM_PROVIDER;
+  const activeModel = userSettings.settings?.llmModel || DEFAULT_LLM_MODEL;
+  const activeLlmKey = userSettings.llmApiKeys?.find(
+    (k) => k.provider === activeProvider
+  )?.encryptedApiKey;
+
+  if (!activeLlmKey) {
+    throw new Error(`API key for ${activeProvider} is not configured in settings.`);
+  }
+
   const structuredNotes = await contentService.processContent(
     transcriptText,
-    userSettings.settings?.customPrompt
+    userSettings.settings?.customPrompt,
+    {
+      provider: activeProvider,
+      apiKey: activeLlmKey,
+      model: activeModel,
+    }
   );
 
   await job.updateProgress(70);

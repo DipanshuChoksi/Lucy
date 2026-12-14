@@ -16,6 +16,7 @@ model User {
   settings          UserSettings?
   githubIntegration GithubIntegration?
   s3Integration     S3Integration?
+  llmApiKeys        LlmApiKey[]
   files             File[]
 }
 
@@ -47,7 +48,21 @@ model UserSettings {
   techStack       String?
   customPrompt    String?
   storageProvider String @default("GITHUB")
+  llmProvider     String @default("GEMINI")
+  llmModel        String @default("gemini-2.5-flash-lite")
   user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LlmApiKey {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  provider        String
+  encryptedApiKey String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
 }
 
 model GithubIntegration {

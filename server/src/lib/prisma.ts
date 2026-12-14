@@ -2,14 +2,14 @@ import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { EnvVar } from '../constants/env';
+import { EnvVar, getEnv } from '../constants/env';
 
 // Prevent multiple instances of Prisma Client in development
 declare global {
   var prisma: PrismaClient | undefined;
 }
 
-const connectionString = EnvVar.DATABASE_URL;
+const connectionString = getEnv(EnvVar.DATABASE_URL);
 const pool = new Pool({ connectionString });
 const adapter = new PrismaPg(pool);
 

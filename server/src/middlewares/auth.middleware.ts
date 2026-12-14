@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { EnvVar } from '../constants/env';
+import { EnvVar, getEnv } from '../constants/env';
 import { HttpStatus } from '../constants/http-status';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../lib/prisma';
@@ -7,7 +7,7 @@ import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 
 
 export function getJwtSecret(): string {
-  const jwtSecretKey = EnvVar.JWT_SECRET_KEY;
+  const jwtSecretKey = getEnv(EnvVar.JWT_SECRET_KEY);
   if (jwtSecretKey) return jwtSecretKey;
 
   return "This-is-top-secret";
@@ -35,8 +35,8 @@ export const authenticateToken = async (req: Request, res: Response, next: NextF
 
 export const googleStrategy = new GoogleStrategy(
   {
-    clientID: EnvVar.GOOGLE_CLIENT_ID,
-    clientSecret: EnvVar.GOOGLE_CLIENT_SECRET,
+    clientID: getEnv(EnvVar.GOOGLE_CLIENT_ID),
+    clientSecret: getEnv(EnvVar.GOOGLE_CLIENT_SECRET),
     callbackURL: '/api/auth/google/callback',
   },
   async (accessToken, refreshToken, profile, done) => {

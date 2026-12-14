@@ -2,7 +2,6 @@ export enum EnvVar {
   NODE_ENV = 'NODE_ENV',
   PORT = 'PORT',
   DATABASE_URL = 'DATABASE_URL',
-  JWT_SECRET = 'JWT_SECRET',
   JWT_SECRET_KEY = 'JWT_SECRET_KEY',
   CSRF_SECRET = 'CSRF_SECRET',
   ENCRYPTION_KEY = 'ENCRYPTION_KEY',
@@ -27,7 +26,7 @@ export enum EnvVar {
 
 const DEFAULT_REQUIRED_ENV_VARS: EnvVar[] = [
   EnvVar.DATABASE_URL,
-  EnvVar.JWT_SECRET,
+  EnvVar.JWT_SECRET_KEY,
 ];
 
 /**
@@ -39,4 +38,8 @@ export function validateEnv(requiredVars: EnvVar[] = DEFAULT_REQUIRED_ENV_VARS):
   if (missing.length > 0) {
     throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
   }
+}
+
+export function getEnv(key: EnvVar, defaultValue?: string): string {
+  return process.env[key] ?? defaultValue ?? '';
 }

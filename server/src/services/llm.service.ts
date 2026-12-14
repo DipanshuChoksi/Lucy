@@ -17,17 +17,19 @@ class GeminiChatSessionWrapper implements IChatSession {
 
 export class GeminiLLMService implements ILLMService {
   private readonly genAI: GoogleGenerativeAI;
+  private readonly model: string;
 
   /**
    * Initializes the Gemini API client.
-   * @param apiKey The Gemini API key. Defaults to process.env.GEMINI_API_KEY.
+   * @param apiKey The user-provided Gemini API key.
+   * @param model The selected Gemini model name.
    */
-  constructor(apiKey?: string) {
-    const key = apiKey || process.env.GEMINI_API_KEY;
-    if (!key) {
-      throw new Error('GEMINI_API_KEY environment variable is not set. Cannot initialize LLM client.');
+  constructor(apiKey: string, model: string = 'gemini-2.5-flash-lite') {
+    if (!apiKey || apiKey.trim().length === 0) {
+      throw new Error('Gemini API key is required. Cannot initialize LLM client.');
     }
-    this.genAI = new GoogleGenerativeAI(key);
+    this.genAI = new GoogleGenerativeAI(apiKey);
+    this.model = model;
   }
 
   /**
@@ -38,7 +40,7 @@ export class GeminiLLMService implements ILLMService {
    */
   public async generateContent(systemInstruction: string, userPrompt: string): Promise<string> {
     const model = this.genAI.getGenerativeModel({
-      model: 'gemini-2.5-flash-lite',
+      model: this.model,
       systemInstruction,
     });
 
@@ -68,7 +70,7 @@ export class GeminiLLMService implements ILLMService {
    */
   public startChat(systemInstruction: string): IChatSession {
     const model = this.genAI.getGenerativeModel({
-      model: 'gemini-2.5-flash-lite',
+      model: this.model,
       systemInstruction,
     });
 

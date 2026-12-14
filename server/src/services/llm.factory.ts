@@ -1,25 +1,18 @@
 import { ILLMService } from './llm.interface';
 import { GeminiLLMService } from './llm.service';
-import { LocalLLMService } from './local-llm.service';
-import { EnvVar, getEnv } from '../constants/env';
+import { LLMProvider } from '../constants/llm';
 
 export class LLMFactory {
-  private static instance: ILLMService;
-
-  public static getService(): ILLMService {
-    if (!this.instance) {
-      const provider = getEnv(EnvVar.LLM_PROVIDER, 'gemini')?.toLowerCase() || 'gemini';
-      
-      if (provider === 'local') {
-        console.log('Initializing Local LLM Service...');
-        this.instance = new LocalLLMService();
-      } else {
-        console.log('Initializing Gemini LLM Service...');
-        this.instance = new GeminiLLMService();
-      }
+  public static createService(
+    provider: LLMProvider,
+    apiKey: string,
+    model: string
+  ): ILLMService {
+    switch (provider) {
+      case 'GEMINI':
+        return new GeminiLLMService(apiKey, model);
+      default:
+        throw new Error(`Unsupported LLM provider: ${provider}`);
     }
-    return this.instance;
   }
 }
-
-export const llmServer = LLMFactory.getService();

@@ -9,4 +9,7 @@ export const updateSettingsSchema = z.object({
   s3AccessKeyId: z.string().trim().optional(),
   s3SecretAccessKey: z.string().trim().optional(),
   customPrompt: z.string().trim().optional(),
+  llmProvider: z.enum(['GEMINI']).optional(),
+  llmModel: z.string().trim().optional(),
+  llmApiKey: z.string().trim().optional(),
 });

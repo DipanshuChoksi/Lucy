@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { EnvVar, getEnv } from "../constants/env";
 import { generateToken } from "../middlewares/csrf.middleware";
 import { setTokenCookie } from "../utils/auth.util";
 import { authService } from "../services/auth.service";
@@ -15,7 +16,6 @@ import { sendSuccess } from "../utils/response.util";
 import { asyncHandler } from "../utils/async-handler.util";
 import { AppError } from "../errors/app-error";
 import { HttpStatus } from "../constants/http-status";
-import { EnvVar } from "../constants/env";
 
 export const getCsrfToken = (req: Request, res: Response) => {
   const token = generateToken(req, res);
@@ -59,7 +59,7 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 
 export const googleCallback = (req: Request, res: Response) => {
   const user = req.user;
-  const frontendUrl = EnvVar.FRONTEND_URL || "http://localhost:3000";
+  const frontendUrl = getEnv(EnvVar.FRONTEND_URL, "http://localhost:3000");
   if (user?.id) {
     setTokenCookie(res, user.id);
     res.redirect(frontendUrl || "http://localhost:3000");
