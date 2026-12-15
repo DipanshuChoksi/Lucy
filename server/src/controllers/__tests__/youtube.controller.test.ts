@@ -77,6 +77,7 @@ describe('YouTube Controller', () => {
         id: 1,
         settings: { storageProvider: 'GITHUB' },
         githubIntegration: { repoName: 'repo', encryptedToken: 'token' },
+        llmApiKeys: [{ provider: 'GEMINI', encryptedApiKey: 'key' }],
       });
       (youtubeService.getVideoMetadata as jest.Mock).mockResolvedValue({
         title: 'Test Video',
@@ -125,6 +126,7 @@ describe('YouTube Controller', () => {
           accessKeyId: 'ak',
           secretAccessKey: 'sk',
         },
+        llmApiKeys: [{ provider: 'GEMINI', encryptedApiKey: 'key' }],
       });
       (youtubeService.getVideoMetadata as jest.Mock).mockResolvedValue({
         title: 'Test Video',

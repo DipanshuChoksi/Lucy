@@ -6,7 +6,7 @@ import { AppError } from '../../errors/app-error';
 jest.mock('../../services/notes.service', () => ({
   notesService: {
     getNotesList: jest.fn(),
-    getNoteContent: jest.fn(),
+    getFile: jest.fn(),
     deleteNote: jest.fn(),
     renameNote: jest.fn(),
   },
@@ -85,7 +85,7 @@ describe('Notes Controller', () => {
     it('should call next with 404 AppError if note not found', async () => {
       mockReq.query = { email: 'test@test.com' };
       mockReq.params = { id: '1' };
-      (notesService.getNoteContent as jest.Mock).mockRejectedValue(new AppError('File not found.', 404));
+      (notesService.getFile as jest.Mock).mockRejectedValue(new AppError('File not found.', 404));
 
       await notesController.getNoteContent(mockReq as Request, mockRes as Response, mockNext);
       await new Promise(process.nextTick);
@@ -96,13 +96,14 @@ describe('Notes Controller', () => {
     it('should get note content successfully', async () => {
       mockReq.query = { email: 'test@test.com' };
       mockReq.params = { id: '1' };
-      (notesService.getNoteContent as jest.Mock).mockResolvedValue('markdown content');
+      const mockFile = { id: 1, content: 'markdown content' };
+      (notesService.getFile as jest.Mock).mockResolvedValue(mockFile);
 
       await notesController.getNoteContent(mockReq as Request, mockRes as Response, mockNext);
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: true,
-        data: { content: 'markdown content' },
+        data: { file: mockFile, content: 'markdown content' },
       });
     });
   });

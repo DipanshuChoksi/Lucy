@@ -10,6 +10,12 @@ jest.mock('../../services/settings.service', () => ({
   },
 }));
 
+jest.mock('../../services/usage.service', () => ({
+  usageService: {
+    getUserUsage: jest.fn().mockResolvedValue([]),
+  },
+}));
+
 describe('Settings Controller', () => {
   let mockReq: Partial<Request>;
   let mockRes: Partial<Response>;
@@ -55,6 +61,7 @@ describe('Settings Controller', () => {
         settings: { techStack: 'stack', storageProvider: 'S3', customPrompt: '' },
       });
       await settingsController.getSettings(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
       expect(mockRes.status).toHaveBeenCalledWith(200);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: true,
@@ -70,6 +77,10 @@ describe('Settings Controller', () => {
           s3Region: 'r',
           s3AccessKeyId: 'key',
           s3SecretAccessKey: 'secret',
+          llmProvider: 'GEMINI',
+          llmModel: 'gemini-2.5-flash-lite',
+          llmApiKey: null,
+          modelUsage: [],
         },
       });
     });

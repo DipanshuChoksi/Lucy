@@ -86,6 +86,7 @@ describe('Video Worker', () => {
     (settingsService.getSettings as jest.Mock).mockResolvedValue({
       id: 1,
       githubIntegration: { repoName: 'repo', encryptedToken: 'token' },
+      llmApiKeys: [{ provider: 'GEMINI', encryptedApiKey: 'key' }],
     });
 
     const mockPush = jest.fn().mockResolvedValue(true);
@@ -132,6 +133,7 @@ describe('Video Worker', () => {
         accessKeyId: 'a',
         secretAccessKey: 's',
       },
+      llmApiKeys: [{ provider: 'GEMINI', encryptedApiKey: 'key' }],
     });
 
     const mockPush = jest.fn().mockResolvedValue(true);
