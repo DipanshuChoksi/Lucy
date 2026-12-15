@@ -6,11 +6,12 @@ export class LLMFactory {
   public static createService(
     provider: LLMProvider,
     apiKey: string,
-    model: string
+    model: string,
+    userId?: number
   ): ILLMService {
     switch (provider) {
       case 'GEMINI':
-        return new GeminiLLMService(apiKey, model);
+        return new GeminiLLMService(apiKey, model, userId);
       default:
         throw new Error(`Unsupported LLM provider: ${provider}`);
     }

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { settingsService } from '../services/settings.service';
+import { usageService } from '../services/usage.service';
 import { asyncHandler } from '../utils/async-handler.util';
 import { sendSuccess } from '../utils/response.util';
 import { AppError } from '../errors/app-error';
@@ -26,6 +27,8 @@ export class SettingsController {
     const activeProvider = user.settings?.llmProvider || DEFAULT_LLM_PROVIDER;
     const activeLlmKey = user.llmApiKeys?.find((k) => k.provider === activeProvider)?.encryptedApiKey || null;
 
+    const modelUsage = await usageService.getUserUsage(user.id);
+
     return sendSuccess(res, {
       id: user.id,
       email: user.email,
@@ -41,6 +44,7 @@ export class SettingsController {
       llmProvider: activeProvider,
       llmModel: user.settings?.llmModel || DEFAULT_LLM_MODEL,
       llmApiKey: activeLlmKey,
+      modelUsage,
     });
   });
 

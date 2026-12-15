@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { apiFetch } from '@/src/lib/api';
-import { SettingsFormData, StorageProvider, LLMProvider } from '../types';
+import { ModelUsageItem, SettingsFormData, StorageProvider, LLMProvider } from '../types';
 
 const initialSettings: SettingsFormData = {
   storageProvider: 'GITHUB',
@@ -19,6 +19,7 @@ const initialSettings: SettingsFormData = {
 
 export function useSettings() {
   const [formData, setFormData] = useState<SettingsFormData>(initialSettings);
+  const [modelUsage, setModelUsage] = useState<ModelUsageItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -42,6 +43,7 @@ export function useSettings() {
             llmModel: data.llmModel || 'gemini-2.5-flash-lite',
             llmApiKey: data.llmApiKey || '',
           });
+          setModelUsage(Array.isArray(data.modelUsage) ? data.modelUsage : []);
         }
       } catch (error) {
         console.error('Failed to load settings:', error);
@@ -96,6 +98,7 @@ export function useSettings() {
 
   return {
     formData,
+    modelUsage,
     updateField,
     saveSettings,
     isSaving,

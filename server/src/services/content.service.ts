@@ -120,7 +120,7 @@ export class ContentService {
   public async processContent(
     text: string,
     customPrompt?: string | null,
-    llmConfig?: { provider: LLMProvider; apiKey: string; model: string }
+    llmConfig?: { provider: LLMProvider; apiKey: string; model: string; userId?: number }
   ): Promise<string> {
     if (!llmConfig || !llmConfig.apiKey) {
       throw new Error('LLM API key is required to process content.');
@@ -135,7 +135,8 @@ export class ContentService {
       const llmService = LLMFactory.createService(
         llmConfig.provider,
         llmConfig.apiKey,
-        llmConfig.model
+        llmConfig.model,
+        llmConfig.userId
       );
 
       let markdown = await llmService.generateContent(

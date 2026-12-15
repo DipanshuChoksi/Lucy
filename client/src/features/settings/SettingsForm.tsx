@@ -9,9 +9,10 @@ import { GitHubSettings } from "./components/GitHubSettings";
 import { S3Settings } from "./components/S3Settings";
 import { LlmSettings } from "./components/LlmSettings";
 import { MarkdownEditor } from "@/src/components/ui/MarkdownEditor";
+import { ModelUsageCard } from "./components/ModelUsageCard";
 
 export const SettingsForm: React.FC = () => {
-  const { formData, updateField, saveSettings, isSaving, saveSuccess } =
+  const { formData, modelUsage, updateField, saveSettings, isSaving, saveSuccess } =
     useSettings();
 
   return (
@@ -95,6 +96,7 @@ export const SettingsForm: React.FC = () => {
           </span>
         </button>
       </div>
+      <ModelUsageCard usage={modelUsage} />
     </form>
   );
 };

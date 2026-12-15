@@ -1,6 +1,15 @@
 export type StorageProvider = 'GITHUB' | 'S3';
 export type LLMProvider = 'GEMINI';
 
+export interface ModelUsageItem {
+  id: number;
+  modelName: string;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  updatedAt: string;
+}
+
 export interface SettingsFormData {
   storageProvider: StorageProvider;
   customPrompt: string;

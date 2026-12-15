@@ -57,6 +57,7 @@ export async function processVideoJob(
       provider: activeProvider,
       apiKey: activeLlmKey,
       model: activeModel,
+      userId: userSettings.id,
     }
   );
 
