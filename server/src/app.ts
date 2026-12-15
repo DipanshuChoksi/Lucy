@@ -10,6 +10,7 @@ import authRoutes from './routes/auth.routes';
 import notesRoutes from './routes/notes.routes';
 import { doubleCsrfProtection } from './middlewares/csrf.middleware';
 import { errorHandler } from './middlewares/error.middleware';
+import { apiLimiter, authLimiter, youtubeLimiter } from './middlewares/rate-limit.middleware';
 import pinoHttp from 'pino-http';
 import { logger } from './lib/logger';
 
@@ -33,9 +34,10 @@ app.use(doubleCsrfProtection);
 app.use(passport.initialize());
 
 // Register API routes
-app.use('/api/auth', authRoutes);
+app.use('/api', apiLimiter);
+app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/settings', settingsRoutes);
-app.use('/api/youtube', youtubeRoutes);
+app.use('/api/youtube', youtubeLimiter, youtubeRoutes);
 app.use('/api/notes', notesRoutes);
 
 // Global error handler (must be registered after all routes)
