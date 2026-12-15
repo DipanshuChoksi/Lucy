@@ -1,5 +1,6 @@
 import { LLMFactory } from './llm.factory';
 import { LLMProvider } from '../constants/llm';
+import { logger } from '../lib/logger';
 
 export const DEFAULT_CONTENT_PROCESSOR_PROMPT = `You are an expert technical writer, engineering mentor, and active recall specialist.Your task is to analyze the provided technical content(e.g., a video transcript, article, podcast transcript, documentation, presentation, or technical discussion) and produce a highly structured Markdown document.
 
@@ -158,7 +159,7 @@ export class ContentService {
 
       return markdown.trim();
     } catch (error) {
-      console.error('Error processing content via LLM:', error);
+      logger.error({ err: error }, 'Error processing content via LLM');
       throw new Error('Failed to summarize content and generate flashcards.');
     }
   }

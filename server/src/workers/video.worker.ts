@@ -12,6 +12,7 @@ import { StorageAdapter } from '../services/storage/storage.adapter';
 import { GitHubStorageAdapter } from '../services/storage/github.adapter';
 import { S3StorageAdapter } from '../services/storage/s3.adapter';
 import { prisma } from '../lib/prisma';
+import { logger } from '../lib/logger';
 import {
   DEFAULT_LLM_MODEL,
   DEFAULT_LLM_PROVIDER,
@@ -22,6 +23,7 @@ export async function processVideoJob(
   job: Job<VideoProcessingJobData, VideoProcessingJobResult>
 ): Promise<VideoProcessingJobResult> {
   const { fileId, filename, youtubeLink, email, storageProvider } = job.data;
+  logger.info({ jobId: job.id, fileId, email, storageProvider }, 'Starting video processing job');
 
   await job.updateProgress(10);
   const transcriptText = await youtubeService.extractText(youtubeLink);
@@ -105,6 +107,7 @@ export async function processVideoJob(
   });
 
   await job.updateProgress(100);
+  logger.info({ jobId: job.id, fileId, filename, target }, 'Video processing job completed');
   return {
     title: filename.replace(/\.md$/, ''),
     filename,
@@ -127,11 +130,11 @@ export function createVideoWorker(): Worker<
   );
 
   worker.on('completed', (job) => {
-    console.log(`[VideoWorker] Job ${job.id} completed`);
+    logger.info({ jobId: job.id }, 'VideoWorker job completed');
   });
 
   worker.on('failed', async (job, err) => {
-    console.error(`[VideoWorker] Job ${job?.id} failed:`, err.message);
+    logger.error({ jobId: job?.id, err }, 'VideoWorker job failed');
     const maxAttempts = job?.opts?.attempts ?? 1;
     if (job && job.attemptsMade >= maxAttempts) {
       await prisma.file

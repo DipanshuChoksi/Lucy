@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI, ChatSession } from '@google/generative-ai';
 import { ILLMService, IChatSession, ILLMResponse, ILLMUsage } from './llm.interface';
 import { usageService } from './usage.service';
+import { logger } from '../lib/logger';
 
 const GEMINI_MODEL_NAME = 'gemini-2.5-flash-lite';
 
@@ -92,10 +93,10 @@ export class GeminiLLMService implements ILLMService {
       return response.text();
     } catch (error) {
       if (error instanceof Error && error.message === 'LLM_TIMEOUT') {
-        console.error('LLM Timeout: Request exceeded 30 seconds.');
+        logger.error({ model: this.model }, 'LLM Timeout: Request exceeded 30 seconds.');
         throw new Error('LLM request timed out. Please try again later.');
       }
-      console.error('Error generating content from LLM:', error);
+      logger.error({ err: error, model: this.model }, 'Error generating content from LLM');
       throw new Error('Failed to generate content from LLM gateway.');
     }
   }

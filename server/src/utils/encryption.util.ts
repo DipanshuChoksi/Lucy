@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { EnvVar, getEnv } from '../constants/env';
+import { logger } from '../lib/logger';
 
 const ALGORITHM = 'aes-256-gcm';
 // Ensure the key is exactly 32 bytes (256 bits)
@@ -30,7 +31,7 @@ export function decrypt(encryptedText: string): string {
     decrypted += decipher.final('utf8');
     return decrypted;
   } catch (error) {
-    console.error('Decryption failed, returning original string (might not be encrypted)');
+    logger.warn('Decryption failed, returning original string (might not be encrypted)');
     return encryptedText;
   }
 }

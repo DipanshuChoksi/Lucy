@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 import { AppError } from '../errors/app-error';
 import { sendError } from '../utils/response.util';
 import { HttpStatus } from '../constants/http-status';
+import { logger } from '../lib/logger';
 
 
 export function errorHandler(
@@ -23,7 +24,7 @@ export function errorHandler(
     return sendError(res, 'Validation failed', HttpStatus.BAD_REQUEST, formatted);
   }
 
-  console.error('Unhandled error:', err);
+  logger.error({ err }, 'Unhandled error');
   const message =
     err instanceof Error ? err.message : 'Internal server error';
   return sendError(res, message, HttpStatus.INTERNAL_SERVER_ERROR);
