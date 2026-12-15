@@ -7,6 +7,9 @@ const router = Router();
 
 router.use(authenticateToken);
 
+// Endpoint to create a new empty note. Using a POST request.
+router.post('/', doubleCsrfProtection, notesController.createNote);
+
 // Endpoint to list notes. Using a GET request.
 router.get('/', doubleCsrfProtection, notesController.getNotesList);
 
@@ -18,5 +21,8 @@ router.delete('/:id', doubleCsrfProtection, notesController.deleteNote);
 
 // Endpoint to rename a specific note. Using a PUT request.
 router.put('/:id', doubleCsrfProtection, notesController.renameNote);
+
+// Endpoint to update note content. Using a PATCH request.
+router.patch('/:id/content', doubleCsrfProtection, notesController.updateNoteContent);
 
 export default router;

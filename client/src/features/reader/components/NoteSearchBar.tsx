@@ -4,12 +4,14 @@ interface NoteSearchBarProps {
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
   totalNotes?: number;
+  onNewNote?: () => void;
 }
 
 export function NoteSearchBar({
   searchQuery = "",
   onSearchChange,
   totalNotes,
+  onNewNote,
 }: NoteSearchBarProps) {
   return (
     <div className="sticky top-14 md:top-0 z-20 bg-canvas/95 backdrop-blur-sm -mx-6 px-6 pt-2 pb-1">
@@ -19,8 +21,9 @@ export function NoteSearchBar({
         description="Synced engineering knowledge across your storage targets"
         badge={undefined}
         action={
-          onSearchChange ? (
-            <div className="relative w-full sm:w-80 group">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {onSearchChange && (
+              <div className="relative flex-1 sm:w-72 group">
               <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-ink-tertiary group-focus-within:text-primary transition-colors pointer-events-none text-[18px]">
                 search
               </span>
@@ -44,7 +47,17 @@ export function NoteSearchBar({
                 </button>
               )}
             </div>
-          ) : undefined
+            )}
+            {onNewNote && (
+              <button
+                type="button"
+                onClick={onNewNote}
+                className="px-4 py-2 text-sm font-medium rounded-lg bg-primary hover:bg-primary-hover text-on-primary transition-colors cursor-pointer shrink-0"
+              >
+                + New Note
+              </button>
+            )}
+          </div>
         }
       />
     </div>

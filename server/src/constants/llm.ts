@@ -4,7 +4,6 @@ export const LLM_MODELS: Record<LLMProvider, readonly string[]> = {
   GEMINI: [
     'gemini-2.5-flash-lite',
     'gemini-2.5-flash',
-    'gemini-2.5-pro',
   ],
 };
 

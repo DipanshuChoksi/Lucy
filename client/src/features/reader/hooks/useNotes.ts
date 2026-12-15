@@ -118,6 +118,34 @@ export function useNotes({
     }
   };
 
+  const createNote = async (
+    title: string,
+    storageProvider: "GITHUB" | "S3" = "GITHUB"
+  ): Promise<NoteMetadata | null> => {
+    try {
+      setLoading(true);
+      const res = await apiFetch("/api/notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, storageProvider }),
+      });
+
+      const createdFile = res?.file;
+      if (createdFile) {
+        setNotes((prev) => [createdFile, ...prev]);
+        setTotalNotes((prev) => prev + 1);
+        return createdFile;
+      }
+      return null;
+    } catch (error) {
+      console.error("Error creating note:", error);
+      alert(error instanceof Error ? error.message : "Error creating note");
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return {
     notes,
     loading,
@@ -127,6 +155,7 @@ export function useNotes({
     searchQuery,
     setSearchQuery,
     loadMore,
+    createNote,
     deleteNote,
     renameNote,
     refetch: () => fetchNotes(searchQuery, 1, false),

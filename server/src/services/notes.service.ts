@@ -56,7 +56,10 @@ export class NotesService {
       throw new AppError('User settings not found.', HttpStatus.NOT_FOUND);
     }
 
-    const file = await prisma.file.findUnique({ where: { id: fileId } });
+    const file = await prisma.file.findUnique({
+      where: { id: fileId },
+      include: { metadata: true },
+    });
     if (!file || file.userId !== user.id) {
       throw new AppError('File not found.', HttpStatus.NOT_FOUND);
     }
@@ -64,20 +67,31 @@ export class NotesService {
     return { user, file };
   }
 
-  async getNoteContent(email: string, fileId: number): Promise<string | { status: string; title: string }> {
+  async getFile(email: string, fileId: number) {
     const { user, file } = await this.getStorageContext(email, fileId);
     if (file.status !== 'DONE') {
-      return { status: file.status, title: file.title };
+      return {
+        id: file.id,
+        title: file.title,
+        filename: file.filename,
+        storageType: file.storageType,
+        status: file.status,
+        createdAt: file.createdAt,
+        updatedAt: file.updatedAt,
+        metadata: file.metadata,
+        content: null,
+      };
     }
     const source = file.storageType;
     const filename = file.filename;
 
+    let content: string;
     if (source === 'GITHUB') {
       if (!user.githubIntegration?.repoName || !user.githubIntegration?.encryptedToken) {
         throw new AppError('GitHub is not fully configured.', HttpStatus.BAD_REQUEST);
       }
       const githubAdapter = new GitHubStorageAdapter(user.githubIntegration.encryptedToken);
-      return await githubAdapter.getNoteContent(user.githubIntegration.repoName, filename);
+      content = await githubAdapter.getNoteContent(user.githubIntegration.repoName, filename);
     } else if (source === 'S3') {
       if (
         !user.s3Integration?.bucket ||
@@ -92,10 +106,22 @@ export class NotesService {
         user.s3Integration.accessKeyId,
         user.s3Integration.secretAccessKey
       );
-      return await s3Adapter.getNoteContent(user.s3Integration.bucket, filename);
+      content = await s3Adapter.getNoteContent(user.s3Integration.bucket, filename);
     } else {
       throw new AppError('Invalid source. Must be GITHUB or S3.', HttpStatus.BAD_REQUEST);
     }
+
+    return {
+      id: file.id,
+      title: file.title,
+      filename: file.filename,
+      storageType: file.storageType,
+      status: file.status,
+      createdAt: file.createdAt,
+      updatedAt: file.updatedAt,
+      metadata: file.metadata,
+      content,
+    };
   }
 
   async deleteNote(email: string, fileId: number): Promise<void> {
@@ -170,6 +196,104 @@ export class NotesService {
     });
 
     return updatedFile;
+  }
+
+  async createNote(email: string, rawTitle: string, requestedStorageProvider?: string) {
+    const user = await settingsService.getSettings(email);
+    if (!user) {
+      throw new AppError('User not found.', HttpStatus.NOT_FOUND);
+    }
+
+    const cleanTitle = rawTitle.trim().replace(/\.md$/i, '');
+    if (!cleanTitle) {
+      throw new AppError('Note title is required.', HttpStatus.BAD_REQUEST);
+    }
+
+    const filename = `${cleanTitle}.md`;
+    const targetProvider = requestedStorageProvider || user.settings?.storageProvider || 'GITHUB';
+    const storageProvider: 'GITHUB' | 'S3' = targetProvider === 'S3' ? 'S3' : 'GITHUB';
+
+    if (storageProvider === 'S3') {
+      if (
+        !user.s3Integration?.bucket ||
+        !user.s3Integration?.region ||
+        !user.s3Integration?.accessKeyId ||
+        !user.s3Integration?.secretAccessKey
+      ) {
+        throw new AppError('S3 storage is not fully configured in settings.', HttpStatus.BAD_REQUEST);
+      }
+      const s3Adapter = new S3StorageAdapter(
+        user.s3Integration.region,
+        user.s3Integration.accessKeyId,
+        user.s3Integration.secretAccessKey
+      );
+      await s3Adapter.pushToRepository(user.s3Integration.bucket, filename, '');
+    } else {
+      if (!user.githubIntegration?.repoName || !user.githubIntegration?.encryptedToken) {
+        throw new AppError(
+          'Obsidian GitHub repository or GitHub Token is not configured in settings.',
+          HttpStatus.BAD_REQUEST
+        );
+      }
+      const githubAdapter = new GitHubStorageAdapter(user.githubIntegration.encryptedToken);
+      await githubAdapter.pushToRepository(user.githubIntegration.repoName, filename, '');
+    }
+
+    return prisma.file.create({
+      data: {
+        userId: user.id,
+        title: cleanTitle,
+        filename,
+        storageType: storageProvider,
+        status: 'DONE',
+      },
+    });
+  }
+
+  async updateNoteContent(email: string, fileId: number, content: string) {
+    const user = await settingsService.getSettings(email);
+    if (!user) {
+      throw new AppError('User not found.', HttpStatus.NOT_FOUND);
+    }
+
+    const file = await prisma.file.findUnique({
+      where: { id: fileId },
+      include: { metadata: true },
+    });
+    if (!file || file.userId !== user.id) {
+      throw new AppError('Note not found.', HttpStatus.NOT_FOUND);
+    }
+
+    if (file.storageType === 'S3') {
+      if (
+        !user.s3Integration?.bucket ||
+        !user.s3Integration?.region ||
+        !user.s3Integration?.accessKeyId ||
+        !user.s3Integration?.secretAccessKey
+      ) {
+        throw new AppError('S3 storage is not fully configured in settings.', HttpStatus.BAD_REQUEST);
+      }
+      const s3Adapter = new S3StorageAdapter(
+        user.s3Integration.region,
+        user.s3Integration.accessKeyId,
+        user.s3Integration.secretAccessKey
+      );
+      await s3Adapter.pushToRepository(user.s3Integration.bucket, file.filename, content);
+    } else {
+      if (!user.githubIntegration?.repoName || !user.githubIntegration?.encryptedToken) {
+        throw new AppError(
+          'Obsidian GitHub repository or GitHub Token is not configured in settings.',
+          HttpStatus.BAD_REQUEST
+        );
+      }
+      const githubAdapter = new GitHubStorageAdapter(user.githubIntegration.encryptedToken);
+      await githubAdapter.pushToRepository(user.githubIntegration.repoName, file.filename, content);
+    }
+
+    return prisma.file.update({
+      where: { id: fileId },
+      data: { updatedAt: new Date() },
+    });
   }
 }
 

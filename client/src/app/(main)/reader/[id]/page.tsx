@@ -1,18 +1,81 @@
 'use client';
 
+import { useState } from 'react';
 import { useParams } from 'next/navigation';
+import toast from 'react-hot-toast';
+import { apiFetch } from '@/src/lib/api';
 import { useNoteContent } from '@/src/features/reader/hooks/useNoteContent';
 import { NoteDetailHeader } from '@/src/features/reader/components/NoteDetailHeader';
 import { NoteContentRenderer } from '@/src/features/reader/components/NoteContentRenderer';
+import { NoteMarkdownEditor } from '@/src/features/reader/components/NoteMarkdownEditor';
 
 export default function NoteDetailPage() {
   const { id } = useParams();
-  const { noteContent, loading, error } = useNoteContent(id);
+  const { noteContent, noteTitle, loading, error } = useNoteContent(id);
+  const [isEditing, setIsEditing] = useState(false);
+  const [draftContent, setDraftContent] = useState<string | null>(null);
+  const [savedContent, setSavedContent] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [renamedTitle, setRenamedTitle] = useState<string | null>(null);
 
-  const title =
-    typeof noteContent === 'object' && noteContent !== null
+  const displayedTitle =
+    renamedTitle ??
+    noteTitle ??
+    (typeof noteContent === 'object' && noteContent !== null
       ? noteContent.title
-      : undefined;
+      : undefined);
+
+  const displayedContent =
+    draftContent !== null
+      ? draftContent
+      : savedContent !== null
+        ? savedContent
+        : typeof noteContent === 'string'
+          ? noteContent
+          : '';
+
+  const handleToggleEdit = () => {
+    setIsEditing((prev) => !prev);
+  };
+
+  const handleSave = async () => {
+    if (!id || isSaving) return;
+    const contentToSave = draftContent ?? displayedContent;
+    setIsSaving(true);
+    try {
+      await apiFetch(`/api/notes/${id}/content`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: contentToSave }),
+      });
+      setSavedContent(contentToSave);
+      setDraftContent(null);
+      setIsEditing(false);
+      toast.success('Note saved!');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save note');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleRename = async (newTitle: string) => {
+    if (!id) return;
+    try {
+      const newFilename = newTitle.endsWith('.md') ? newTitle : `${newTitle}.md`;
+      await apiFetch(`/api/notes/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newFilename }),
+      });
+      setRenamedTitle(newTitle.replace(/\.md$/, ''));
+      toast.success('Note renamed!');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to rename note');
+    }
+  };
+
+  const title = displayedTitle;
 
   const noteStatus =
     typeof noteContent === 'object' &&
@@ -26,7 +89,12 @@ export default function NoteDetailPage() {
       <section className="max-w-280 mx-auto px-6 py-10 w-full flex-1">
         <NoteDetailHeader
           title={title}
-          markdownContent={typeof noteContent === 'string' ? noteContent : undefined}
+          markdownContent={displayedContent || undefined}
+          isEditing={isEditing}
+          isSaving={isSaving}
+          onToggleEdit={typeof noteContent === 'string' ? handleToggleEdit : undefined}
+          onSave={handleSave}
+          onRename={handleRename}
         />
 
         <div className="max-w-4xl">
@@ -71,8 +139,14 @@ export default function NoteDetailPage() {
                 Status: FAILED — please try submitting the video again.
               </p>
             </div>
+          ) : isEditing ? (
+            <NoteMarkdownEditor
+              initialContent={displayedContent}
+              onChange={setDraftContent}
+              onSave={handleSave}
+            />
           ) : (
-            <NoteContentRenderer content={noteContent} />
+            <NoteContentRenderer content={displayedContent} />
           )}
         </div>
       </section>
