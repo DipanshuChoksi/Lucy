@@ -75,6 +75,7 @@ export class NotesService {
         filename: file.filename,
         storageType: file.storageType,
         status: file.status,
+        errorMessage: file.errorMessage,
         createdAt: file.createdAt,
         updatedAt: file.updatedAt,
         metadata: file.metadata,

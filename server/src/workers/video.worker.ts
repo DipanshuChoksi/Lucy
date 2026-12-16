@@ -110,7 +110,10 @@ export function createVideoWorker(): Worker<
       await prisma.file
         .update({
           where: { id: job.data.fileId },
-          data: { status: 'FAILED' },
+          data: {
+            status: 'FAILED',
+            errorMessage: err instanceof Error ? err.message : String(err),
+          },
         })
         .catch(() => {});
     }

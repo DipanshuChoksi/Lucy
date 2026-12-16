@@ -96,8 +96,26 @@ export class GeminiLLMService implements ILLMService {
         logger.error({ model: this.model }, 'LLM Timeout: Request exceeded 30 seconds.');
         throw new Error('LLM request timed out. Please try again later.');
       }
-      logger.error({ err: error, model: this.model }, 'Error generating content from LLM');
-      throw new Error('Failed to generate content from LLM gateway.');
+
+      const status = (error as { status?: number })?.status;
+      const errMessage = error instanceof Error ? error.message : String(error);
+      logger.error({ err: error, status, model: this.model }, 'Error generating content from LLM');
+
+      if (status === 503) {
+        throw new Error('LLM service is temporarily unavailable (503). Please try again later.');
+      }
+      if (status === 429) {
+        throw new Error('LLM rate limit exceeded (429). Please try again later.');
+      }
+      if (status === 401 || status === 403) {
+        throw new Error('Invalid or unauthorized LLM API key.');
+      }
+
+      throw new Error(
+        status
+          ? `LLM request failed (${status}): ${errMessage}`
+          : `Failed to generate content from LLM: ${errMessage}`
+      );
     }
   }
 

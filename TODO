@@ -7,18 +7,18 @@
 - [x] If user signs up with the google, then what will the password for him?
 - [x] Create a ts enum for http status codes, env vars
 - [x] Add mail verification using otp.
-- [ ] Handle llm errors better.
-- [ ] Provide a way to create notes directly.
-- [ ] Add signal that user can click on to mark and resume the reading from.
-- [ ] Add model usage show, add notification show remaining usage.
+- [x] Handle llm errors better.
+- [x] Provide a way to create notes directly.
+- [x] Add signal that user can click on to mark and resume the reading from.
+- [x] Add model usage show.
 - [ ] Get the result in structured output from llm
-- [ ] Create a name using a hash function. So that we can map the file name to the note so that when we add the same video another time, it does not update the last one.(Currently add the temp solution, will implement it in the next deployment)
-- [ ] Add observability, rate limitter, logging.
-- [ ] Break the video into smaller chunks.
+- [x] Create a name using a hash function. So that we can map the file name to the note so that when we add the same video another time, it does not update the last one.(Currently add the temp solution, will implement it in the next deployment)
+- [x] Add rate limitter, logging.
 
 - [ ] Ask deepseek to change the ui. It does not look appealing. It looks bland and soul-less.
 - [ ] Check the heirarchy of sections of the notes rendered
 
+- [ ] Break the video into smaller chunks.
 - [ ] In settings, create another sidebar to divide the multiple section into multiple pages(If situation requires)
 - After creating the notes, let the user update it, communicate with it, make it interactive, and update the notes and let user decide if he want to update it or not.
 - Provide 3 options for notes, 1: Concise, 2. medium, 3. Comprehensive
@@ -36,3 +36,5 @@
 need to reread the notes. (Create it after you create the notes in folder)
 - Read existing note filenames/tags from the user's GitHub vault and automatically insert [[wikilinks]] to related notes, suggest tags, and route notes into the right folder
 -  Watch a YouTube playlist or channel and auto-process new videos in the background, or add a 1-click browser extension / mobile share target so users never copy-paste links.
+- Add error tracking using sentry, queue dashboard, and matrices after real users are listed.
+-  add notification show remaining usage

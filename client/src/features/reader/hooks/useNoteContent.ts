@@ -14,9 +14,10 @@ export function useNoteContent(id: string | string[] | undefined) {
     const fetchContent = async () => {
       setLoading(true);
       setError('');
+      let fileData: { status?: string; title?: string; content?: NoteContent; errorMessage?: string } | null = null;
       try {
         const data = await apiFetch(`/api/notes/${id}`);
-        const fileData = data?.file;
+        fileData = data?.file;
         if (fileData?.title || data?.title) {
           setNoteTitle(fileData?.title || data?.title);
         }
@@ -31,7 +32,7 @@ export function useNoteContent(id: string | string[] | undefined) {
         setNoteContent(parsed);
       } catch (err) {
         console.error('Failed to load note content', err);
-        setError('An error occurred while loading the note.');
+        setError(fileData?.errorMessage || 'An error occurred while loading the note.');
       } finally {
         setLoading(false);
       }

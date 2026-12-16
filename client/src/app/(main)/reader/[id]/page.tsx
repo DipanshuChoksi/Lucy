@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { NoteBookmark } from '@/src/features/reader/components/NoteBookmark';
 import { apiFetch } from '@/src/lib/api';
 import { useNoteContent } from '@/src/features/reader/hooks/useNoteContent';
 import { NoteDetailHeader } from '@/src/features/reader/components/NoteDetailHeader';
@@ -15,6 +16,21 @@ export default function NoteDetailPage() {
   const [draftContent, setDraftContent] = useState<string | null>(null);
   const [savedContent, setSavedContent] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    text: string;
+  } | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    const selection = window.getSelection()?.toString().trim() ?? '';
+    if (!selection || selection.includes('\n') || selection.length > 200) {
+      return;
+    }
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY, text: selection });
+  };
   const [renamedTitle, setRenamedTitle] = useState<string | null>(null);
 
   const displayedTitle =
@@ -96,7 +112,11 @@ export default function NoteDetailPage() {
           onRename={handleRename}
         />
 
-        <div className="max-w-4xl">
+        <div
+          ref={contentRef}
+          onContextMenu={handleContextMenu}
+          className="max-w-4xl"
+        >
           {loading ? (
             <div className="space-y-8">
               {Array.from({ length: 3 }).map((_, idx) => (
@@ -135,7 +155,7 @@ export default function NoteDetailPage() {
                 Video processing failed
               </p>
               <p className="text-xs text-ink-subtle mt-1">
-                Status: FAILED — please try submitting the video again.
+                {error || 'Status: FAILED — please try submitting the video again.'}
               </p>
             </div>
           ) : (
@@ -149,6 +169,14 @@ export default function NoteDetailPage() {
           )}
         </div>
       </section>
+
+      <NoteBookmark
+        noteId={id}
+        contentRef={contentRef}
+        enabled={!loading && typeof noteContent === 'string'}
+        contextMenu={contextMenu}
+        onCloseContextMenu={() => setContextMenu(null)}
+      />
     </main>
   );
 }

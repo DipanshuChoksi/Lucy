@@ -9,6 +9,7 @@ export interface NoteMetadata {
 export interface NoteStatusContent {
   status: 'PROCESSING' | 'FAILED' | string;
   title?: string;
+  errorMessage?: string | null;
 }
 
 export type NoteContent = NoteStatusContent | string | null;

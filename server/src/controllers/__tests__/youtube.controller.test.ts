@@ -93,7 +93,7 @@ describe('YouTube Controller', () => {
 
       expect(videoQueue.add).toHaveBeenCalledWith('process-video', {
         fileId: 10,
-        filename: 'Test Video.md',
+        filename: expect.stringMatching(/^Test Video-\d+\.md$/),
         youtubeLink: 'https://youtube.com/watch?v=12345678901',
         email: 'test@test.com',
         userId: 1,
@@ -142,7 +142,7 @@ describe('YouTube Controller', () => {
 
       expect(videoQueue.add).toHaveBeenCalledWith('process-video', {
         fileId: 11,
-        filename: 'Test Video.md',
+        filename: expect.stringMatching(/^Test Video-\d+\.md$/),
         youtubeLink: 'https://youtube.com/watch?v=12345678901',
         email: 'test@test.com',
         userId: 1,
