@@ -69,12 +69,13 @@ export const SettingsForm: React.FC = () => {
           <MarkdownEditor
             value={formData.customPrompt}
             onChange={(val) => updateField("customPrompt", val)}
-            placeholder="Enter your custom prompt..."
+            height={220}
+            maxHeight={360}
           />
         </div>
       </section>
 
-      <div className="pt-5 border-t border-hairline/70 flex justify-end">
+      <div className="pt-5 flex justify-end">
         <button
           type="submit"
           disabled={isSaving}

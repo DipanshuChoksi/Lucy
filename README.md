@@ -1,94 +1,103 @@
-# Developer Assistant Platform
+# Lucy — Developer Assistant Platform
 
-A multi-agent development assistant with accompanying Next.js web application. This platform provides intelligent, asynchronous tools to accelerate developer learning.
+A full-stack developer learning and knowledge-management platform with a Next.js web client and an Express/BullMQ backend. Lucy ingests YouTube videos, extracts transcripts, generates structured markdown notes using LLMs, and stores them in your GitHub repository (e.g., an Obsidian vault) or AWS S3 bucket, with a built-in dashboard and note reader/editor.
 
-## Core Agent
+## Features
 
-> **The YouTube & Article Ingestor (Active Recall)**
-   Send a YouTube link or technical article to the bot. It fetches the transcript/content, extracts key architectural patterns, writes structured markdown notes with flashcards, and automatically pushes them to your Obsidian vault repository.
+- **YouTube Video Ingestion:** Submit a YouTube URL to fetch its transcript and asynchronously generate structured markdown notes via a Redis-backed BullMQ worker.
+- **Configurable LLM & Prompts:** Choose between Gemini or a local LLM endpoint, customize your tech stack context and system prompt, and store per-user encrypted API keys.
+- **Flexible Storage:** Automatically push generated notes to a configured GitHub repository or AWS S3 bucket.
+- **Note Reader & Editor:** Browse, read, and edit generated notes directly in the web client using BlockNote and Markdown.
+- **Authentication & Security:** Email/password (Argon2) and Google OAuth authentication, JWT sessions, CSRF protection, and Redis-backed rate limiting.
 
+## Architecture & Tech Stack
 
-## 🏗 Architecture & Tech Stack
-
-- **Frontend:** Next.js (React), Tailwind CSS, TypeScript
-- **Backend:** Node.js, Express, TypeScript
-- **Database:** PostgreSQL (with Prisma ORM)
-- **Integrations:** GitHub API, S3 API, LLM API (Gemini)
+- **Client (`client/`):** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, BlockNote, React Hook Form, Zod
+- **Server (`server/`):** Node.js, Express, TypeScript, Prisma ORM, Pino, Zod, Jest
+- **Database & Queue:** PostgreSQL, Redis, BullMQ
+- **Integrations:** Google Gemini (`@google/generative-ai`), GitHub API, AWS S3 (`@aws-sdk/client-s3`)
 
 ### Project Structure
 
 ```text
-lucy/
-├── frontend/
-│   ├── src/app/          # Next.js App Router
-│   ├── src/features/     # UI Feature Components (e.g., SettingsForm)
+Lucy/
+├── client/
+│   ├── src/
+│   │   ├── app/             # Next.js App Router pages & layouts
+│   │   ├── components/      # Shared UI and auth components
+│   │   ├── context/         # React context (UserContext)
+│   │   ├── features/        # Feature modules (dashboard, reader, settings, youtube)
+│   │   └── lib/             # API client utilities
 │   └── package.json
-├── backend/
-│   ├── src/server.ts     # Server entry point
-│   ├── src/app.ts        # Express app setup
-│   ├── src/routes/       # API route definitions
-│   ├── src/controllers/  # Request validation and handling
-│   ├── src/services/     # Core business logic
-│   ├── prisma/           # Database schema and migrations
+├── server/
+│   ├── src/
+│   │   ├── config/          # Redis configuration
+│   │   ├── constants/       # Env, HTTP status, and LLM constants
+│   │   ├── controllers/     # Request handling (auth, notes, settings, youtube)
+│   │   ├── errors/          # Custom application errors
+│   │   ├── lib/             # Prisma client and Pino logger
+│   │   ├── middlewares/     # Auth, CSRF, rate limiting, validation, error handling
+│   │   ├── prisma/          # Prisma schema and migrations
+│   │   ├── queues/          # BullMQ queue definitions (video.queue.ts)
+│   │   ├── routes/          # Express API routes (/api/auth, /api/notes, /api/settings, /api/youtube)
+│   │   ├── services/        # Business logic (auth, content, LLM, notes, storage, youtube, usage)
+│   │   ├── utils/           # Auth, encryption, response, and async helpers
+│   │   ├── validators/      # Zod request validators
+│   │   ├── workers/         # BullMQ worker processors (video.worker.ts)
+│   │   ├── app.ts           # Express app setup
+│   │   ├── server.ts        # HTTP server entry point
+│   │   └── worker.ts        # Background worker entry point
+│   ├── .env.example
 │   └── package.json
-└── docs/                 # PRD, TDD, and Implementation plans
+└── README.md
 ```
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js (v18+)
-- A GitHub Personal Access Token or S3 credentials for storage
 
-### Backend Setup
-1. Navigate to the backend directory:
+- Node.js (v20+)
+- PostgreSQL
+- Redis
+
+### Server Setup
+
+1. Navigate to the server directory and install dependencies:
    ```bash
-   cd backend
-   ```
-2. Install dependencies:
-   ```bash
+   cd server
    npm install
    ```
-3. Set up your environment variables (`.env`):
-   ```env
-   DATABASE_URL="postgresql://user:password@localhost:5432/lucy"
-   PORT=5000
+
+2. Configure environment variables by copying `.env.example` to `.env` and filling in your values:
+   ```bash
+   cp .env.example .env
    ```
-4. Run Prisma migrations:
+   Key variables include `DATABASE_URL`, `REDIS_HOST`/`REDIS_PORT` (or `REDIS_URL`), `JWT_SECRET_KEY`, `CSRF_SECRET`, `ENCRYPTION_KEY`, `GEMINI_API_KEY`, and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`.
+
+3. Push the Prisma schema to your PostgreSQL database:
    ```bash
    npx prisma db push
    ```
-5. Start the development server:
+
+4. Start the API server and the background worker (in separate terminals):
    ```bash
    npm run dev
    ```
-
-### Frontend Setup
-1. Navigate to the frontend directory:
    ```bash
-   cd frontend
+   npm run dev:worker
    ```
-2. Install dependencies:
+
+### Client Setup
+
+1. Navigate to the client directory and install dependencies:
    ```bash
+   cd client
    npm install
    ```
-3. Start the Next.js development server:
+
+2. Start the Next.js development server:
    ```bash
    npm run dev
    ```
-4. Open [http://localhost:3000](http://localhost:3000) to view the Web Dashboard.
 
-
-## 📄 Documentation
-For detailed architecture decisions and feature specs, refer to:
-- [PRD (Product Requirements Document)](./docs/prd.md)
-- [TDD (Technical Design Document)](./docs/tdd.md)
-- [Implementation Plan](./docs/plan.md)
-
-### User Flows
-
-| Flow | Description | Link |
-|------|-------------|------|
-| Registration | Details the Email/Password and Google OAuth registration process | [registration.md](./docs/userflows/registration.md) |
-| Login | Details the Email/Password and Google OAuth login process | [login.md](./docs/userflows/login.md) |
-
+3. Open [http://localhost:3000](http://localhost:3000) in your browser.

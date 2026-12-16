@@ -6,8 +6,7 @@ import toast from 'react-hot-toast';
 import { apiFetch } from '@/src/lib/api';
 import { useNoteContent } from '@/src/features/reader/hooks/useNoteContent';
 import { NoteDetailHeader } from '@/src/features/reader/components/NoteDetailHeader';
-import { NoteContentRenderer } from '@/src/features/reader/components/NoteContentRenderer';
-import { NoteMarkdownEditor } from '@/src/features/reader/components/NoteMarkdownEditor';
+import { MarkdownEditor } from '@/src/components/ui/MarkdownEditor';
 
 export default function NoteDetailPage() {
   const { id } = useParams();
@@ -139,14 +138,14 @@ export default function NoteDetailPage() {
                 Status: FAILED — please try submitting the video again.
               </p>
             </div>
-          ) : isEditing ? (
-            <NoteMarkdownEditor
-              initialContent={displayedContent}
+          ) : (
+            <MarkdownEditor
+              value={displayedContent}
               onChange={setDraftContent}
               onSave={handleSave}
+              editable={isEditing}
+              className="min-h-[55vh] rounded-xl"
             />
-          ) : (
-            <NoteContentRenderer content={displayedContent} />
           )}
         </div>
       </section>
