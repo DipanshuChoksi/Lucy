@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma';
 import { encrypt, decrypt } from '../utils/encryption.util';
+import { DEFAULT_LLM_MODEL, DEFAULT_LLM_PROVIDER } from '../constants/llm';
 
 export interface UpdateSettingsDto {
   githubToken?: string;
@@ -11,6 +12,9 @@ export interface UpdateSettingsDto {
   s3Region?: string;
   s3AccessKeyId?: string;
   s3SecretAccessKey?: string;
+  llmProvider?: string;
+  llmModel?: string;
+  llmApiKey?: string;
 }
 
 export class SettingsService {
@@ -21,12 +25,19 @@ export class SettingsService {
         settings: true,
         githubIntegration: true,
         s3Integration: true,
+        llmApiKeys: true,
       },
     });
     if (user) {
       if (user.githubIntegration?.encryptedToken) user.githubIntegration.encryptedToken = decrypt(user.githubIntegration.encryptedToken);
       if (user.s3Integration?.accessKeyId) user.s3Integration.accessKeyId = decrypt(user.s3Integration.accessKeyId);
       if (user.s3Integration?.secretAccessKey) user.s3Integration.secretAccessKey = decrypt(user.s3Integration.secretAccessKey);
+      if (user.llmApiKeys) {
+        user.llmApiKeys = user.llmApiKeys.map((k) => ({
+          ...k,
+          encryptedApiKey: decrypt(k.encryptedApiKey),
+        }));
+      }
     }
     return user;
   }
@@ -35,8 +46,10 @@ export class SettingsService {
     const githubToken = data.githubToken ? encrypt(data.githubToken) : undefined;
     const s3AccessKeyId = data.s3AccessKeyId ? encrypt(data.s3AccessKeyId) : undefined;
     const s3SecretAccessKey = data.s3SecretAccessKey ? encrypt(data.s3SecretAccessKey) : undefined;
+    const llmProvider = data.llmProvider || DEFAULT_LLM_PROVIDER;
+    const llmModel = data.llmModel || DEFAULT_LLM_MODEL;
 
-    return prisma.user.upsert({
+    const user = await prisma.user.upsert({
       where: { email },
       update: {
         settings: {
@@ -45,11 +58,15 @@ export class SettingsService {
               techStack: data.techStack || undefined,
               storageProvider: data.storageProvider || "GITHUB",
               customPrompt: data.customPrompt || undefined,
+              llmProvider,
+              llmModel,
             },
             update: {
               techStack: data.techStack === '' ? null : data.techStack,
               storageProvider: data.storageProvider === '' ? undefined : data.storageProvider,
               customPrompt: data.customPrompt === '' ? null : data.customPrompt,
+              llmProvider: data.llmProvider ? data.llmProvider : undefined,
+              llmModel: data.llmModel ? data.llmModel : undefined,
             }
           }
         },
@@ -89,6 +106,8 @@ export class SettingsService {
             techStack: data.techStack || undefined,
             storageProvider: data.storageProvider || "GITHUB",
             customPrompt: data.customPrompt || undefined,
+            llmProvider,
+            llmModel,
           }
         },
         githubIntegration: {
@@ -110,8 +129,37 @@ export class SettingsService {
         settings: true,
         githubIntegration: true,
         s3Integration: true,
+        llmApiKeys: true,
       }
     });
+
+    if (data.llmApiKey !== undefined) {
+      const targetProvider = data.llmProvider || user.settings?.llmProvider || DEFAULT_LLM_PROVIDER;
+      if (data.llmApiKey === '') {
+        await prisma.llmApiKey.deleteMany({
+          where: { userId: user.id, provider: targetProvider },
+        });
+      } else {
+        await prisma.llmApiKey.upsert({
+          where: {
+            userId_provider: {
+              userId: user.id,
+              provider: targetProvider,
+            },
+          },
+          create: {
+            userId: user.id,
+            provider: targetProvider,
+            encryptedApiKey: encrypt(data.llmApiKey),
+          },
+          update: {
+            encryptedApiKey: encrypt(data.llmApiKey),
+          },
+        });
+      }
+    }
+
+    return user;
   }
 }
 

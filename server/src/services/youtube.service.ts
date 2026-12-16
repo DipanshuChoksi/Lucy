@@ -1,4 +1,5 @@
 import { YoutubeTranscript } from 'youtube-transcript';
+import { logger } from '../lib/logger';
 
 export interface VideoMetadata {
   title: string;
@@ -18,7 +19,7 @@ export class YouTubeService {
       const transcript = await YoutubeTranscript.fetchTranscript(videoIdOrUrl);
       return transcript;
     } catch (error) {
-      console.error('Error fetching YouTube transcript:', error);
+      logger.error({ err: error }, 'Error fetching YouTube transcript');
       throw new Error('Failed to fetch YouTube transcript. Ensure the video has captions enabled.');
     }
   }

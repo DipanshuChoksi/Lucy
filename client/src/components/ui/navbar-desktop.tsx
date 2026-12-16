@@ -26,11 +26,11 @@ function NavbarDesktop() {
             <div className="h-2 w-2 rotate-45 rounded-[2px] bg-canvas" />
           </div>
         </div>
-        <div className="hidden min-w-0 flex-1 lg:block">
+        <Link className="hidden min-w-0 flex-1 lg:block" href="/">
           <h1 className="font-display text-base font-semibold leading-none tracking-[-0.3px] text-ink">
             Lucy
           </h1>
-        </div>
+        </Link>
       </div>
 
       {/* Navigation */}

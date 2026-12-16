@@ -1,7 +1,20 @@
 import { Request, Response, NextFunction } from 'express';
-import { getCsrfToken, register, login, googleCallback, logout, me } from '../auth.controller';
+import {
+  getCsrfToken,
+  register,
+  login,
+  googleCallback,
+  logout,
+  me,
+  forgotPassword,
+  resendOtp,
+  verifyOtp,
+  resetPassword,
+} from '../auth.controller';
 import { AppError } from '../../errors/app-error';
 import { authService } from '../../services/auth.service';
+import { otpService } from '../../services/otp.service';
+import { emailService } from '../../services/email.service';
 import * as csrfMiddleware from '../../middlewares/csrf.middleware';
 import * as authUtil from '../../utils/auth.util';
 
@@ -11,6 +24,22 @@ jest.mock('../../services/auth.service', () => ({
     loginUser: jest.fn(),
     findUserByEmail: jest.fn(),
     findUserById: jest.fn(),
+    updatePassword: jest.fn(),
+  },
+}));
+
+jest.mock('../../services/otp.service', () => ({
+  otpService: {
+    generateAndStoreOtp: jest.fn(),
+    getResendCooldownRemaining: jest.fn(),
+    verifyOtp: jest.fn(),
+  },
+}));
+
+jest.mock('../../services/email.service', () => ({
+  emailService: {
+    sendEmail: jest.fn(),
+    sendOtpEmail: jest.fn(),
   },
 }));
 
@@ -166,6 +195,101 @@ describe('Auth Controller', () => {
         success: true,
         data: { id: 1, email: 'test@test.com' },
       });
+    });
+  });
+
+  describe('forgotPassword', () => {
+    it('should generate OTP and send email when user exists', async () => {
+      mockReq.body = { email: 'test@test.com' };
+      (authService.findUserByEmail as jest.Mock).mockResolvedValue({ id: 1, email: 'test@test.com' });
+      (otpService.generateAndStoreOtp as jest.Mock).mockResolvedValue('123456');
+
+      await forgotPassword(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
+
+      expect(otpService.generateAndStoreOtp).toHaveBeenCalledWith('test@test.com');
+      expect(emailService.sendOtpEmail).toHaveBeenCalledWith('test@test.com', '123456');
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should return 200 without sending email when user does not exist', async () => {
+      mockReq.body = { email: 'missing@test.com' };
+      (authService.findUserByEmail as jest.Mock).mockResolvedValue(null);
+
+      await forgotPassword(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
+
+      expect(otpService.generateAndStoreOtp).not.toHaveBeenCalled();
+      expect(emailService.sendOtpEmail).not.toHaveBeenCalled();
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+    });
+  });
+
+  describe('resendOtp', () => {
+    it('should return 429 when in cooldown', async () => {
+      mockReq.body = { email: 'test@test.com' };
+      (otpService.getResendCooldownRemaining as jest.Mock).mockResolvedValue(45);
+
+      await resendOtp(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
+
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      const err = (mockNext as jest.Mock).mock.calls[0][0];
+      expect(err.statusCode).toBe(429);
+    });
+
+    it('should resend OTP when cooldown has expired', async () => {
+      mockReq.body = { email: 'test@test.com' };
+      (otpService.getResendCooldownRemaining as jest.Mock).mockResolvedValue(0);
+      (authService.findUserByEmail as jest.Mock).mockResolvedValue({ id: 1, email: 'test@test.com' });
+      (otpService.generateAndStoreOtp as jest.Mock).mockResolvedValue('654321');
+
+      await resendOtp(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
+
+      expect(otpService.generateAndStoreOtp).toHaveBeenCalledWith('test@test.com');
+      expect(emailService.sendOtpEmail).toHaveBeenCalledWith('test@test.com', '654321');
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+    });
+  });
+
+  describe('verifyOtp', () => {
+    it('should return 200 when OTP is valid', async () => {
+      mockReq.body = { email: 'test@test.com', otp: '123456' };
+      (otpService.verifyOtp as jest.Mock).mockResolvedValue({ valid: true });
+
+      await verifyOtp(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
+
+      expect(otpService.verifyOtp).toHaveBeenCalledWith('test@test.com', '123456', false);
+      expect(mockRes.status).toHaveBeenCalledWith(200);
+    });
+
+    it('should pass 400 AppError to next when OTP is invalid', async () => {
+      mockReq.body = { email: 'test@test.com', otp: '000000' };
+      (otpService.verifyOtp as jest.Mock).mockResolvedValue({ valid: false, error: 'Invalid OTP' });
+
+      await verifyOtp(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
+
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      const err = (mockNext as jest.Mock).mock.calls[0][0];
+      expect(err.statusCode).toBe(400);
+    });
+  });
+
+  describe('resetPassword', () => {
+    it('should update password when OTP is valid', async () => {
+      mockReq.body = { email: 'test@test.com', otp: '123456', newPassword: 'newpassword123' };
+      (otpService.verifyOtp as jest.Mock).mockResolvedValue({ valid: true });
+      (authService.findUserByEmail as jest.Mock).mockResolvedValue({ id: 1, email: 'test@test.com' });
+
+      await resetPassword(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
+
+      expect(otpService.verifyOtp).toHaveBeenCalledWith('test@test.com', '123456', true);
+      expect(authService.updatePassword).toHaveBeenCalledWith('test@test.com', 'newpassword123');
+      expect(mockRes.status).toHaveBeenCalledWith(200);
     });
   });
 });

@@ -1,4 +1,6 @@
 import { StorageAdapter, NoteMetadata } from './storage.adapter';
+import { HttpStatus } from '../../constants/http-status';
+import { logger } from '../../lib/logger';
 
 export class GitHubStorageAdapter implements StorageAdapter {
   private githubToken: string;
@@ -61,11 +63,11 @@ export class GitHubStorageAdapter implements StorageAdapter {
 
       clearTimeout(timeoutId);
 
-      if (response.status === 403 || response.status === 429) {
+      if (response.status === HttpStatus.FORBIDDEN || response.status === HttpStatus.TOO_MANY_REQUESTS) {
         const rateLimitReset = response.headers.get('x-ratelimit-reset');
         if (rateLimitReset) {
           const resetDate = new Date(parseInt(rateLimitReset) * 1000);
-          console.error(`GitHub Rate Limit Exceeded. Resets at ${resetDate.toLocaleString()}`);
+          logger.warn({ resetAt: resetDate.toISOString() }, 'GitHub Rate Limit Exceeded');
           throw new Error(`GitHub API rate limit exceeded. Please try again after ${resetDate.toLocaleTimeString()}.`);
         }
         throw new Error('GitHub API rate limit exceeded.');
@@ -73,18 +75,18 @@ export class GitHubStorageAdapter implements StorageAdapter {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('GitHub API Error:', errorData);
-        if (response.status === 404) {
+        logger.error({ errorData }, 'GitHub API Error');
+        if (response.status === HttpStatus.NOT_FOUND) {
           throw new Error(`GitHub repository not found or no access. Please check the repository name in your settings and ensure your token has access.`);
         }
-        if (response.status === 401) {
+        if (response.status === HttpStatus.UNAUTHORIZED) {
           throw new Error(`GitHub token is invalid or expired. Please check your GitHub token in settings.`);
         }
         throw new Error(`Failed to push to GitHub: ${response.status} ${response.statusText}`);
       }
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        console.error('GitHub API Timeout');
+        logger.error('GitHub API Timeout');
         throw new Error('GitHub API request timed out after 15 seconds.');
       }
       throw error; // Re-throw other errors
@@ -104,7 +106,7 @@ export class GitHubStorageAdapter implements StorageAdapter {
       });
 
       if (!response.ok) {
-        if (response.status === 404) {
+        if (response.status === HttpStatus.NOT_FOUND) {
           return []; // Repo or path not found, maybe empty
         }
         throw new Error(`Failed to list GitHub notes: ${response.statusText}`);
@@ -123,7 +125,7 @@ export class GitHubStorageAdapter implements StorageAdapter {
           url: file.html_url,
         }));
     } catch (error) {
-      console.error('Error fetching from GitHub:', error);
+      logger.error({ err: error }, 'Error fetching from GitHub');
       return [];
     }
   }
@@ -146,7 +148,7 @@ export class GitHubStorageAdapter implements StorageAdapter {
 
       return await response.text();
     } catch (error) {
-      console.error('Error fetching note content from GitHub:', error);
+      logger.error({ err: error }, 'Error fetching note content from GitHub');
       throw error;
     }
   }
@@ -164,7 +166,7 @@ export class GitHubStorageAdapter implements StorageAdapter {
       });
 
       if (!getResponse.ok) {
-        if (getResponse.status === 404) return; // Already deleted or doesn't exist
+        if (getResponse.status === HttpStatus.NOT_FOUND) return; // Already deleted or doesn't exist
         throw new Error(`Failed to get note sha before deletion: ${getResponse.statusText}`);
       }
 
@@ -188,7 +190,7 @@ export class GitHubStorageAdapter implements StorageAdapter {
         throw new Error(`Failed to delete note from GitHub: ${response.statusText}`);
       }
     } catch (error) {
-      console.error('Error deleting from GitHub:', error);
+      logger.error({ err: error }, 'Error deleting from GitHub');
       throw error;
     }
   }
@@ -199,7 +201,7 @@ export class GitHubStorageAdapter implements StorageAdapter {
       await this.pushToRepository(repo, newFilename, content);
       await this.deleteNote(repo, oldFilename);
     } catch (error) {
-      console.error('Error renaming note in GitHub:', error);
+      logger.error({ err: error }, 'Error renaming note in GitHub');
       throw error;
     }
   }

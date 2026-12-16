@@ -1,15 +1,41 @@
 import { GoogleGenerativeAI, ChatSession } from '@google/generative-ai';
-import { ILLMService, IChatSession, ILLMResponse } from './llm.interface';
+import { ILLMService, IChatSession, ILLMResponse, ILLMUsage } from './llm.interface';
+import { usageService } from './usage.service';
+import { logger } from '../lib/logger';
+
+const GEMINI_MODEL_NAME = 'gemini-2.5-flash-lite';
+
+function extractUsage(usageMetadata?: {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  totalTokenCount?: number;
+}): ILLMUsage | undefined {
+  if (!usageMetadata) return undefined;
+  return {
+    promptTokens: usageMetadata.promptTokenCount ?? 0,
+    completionTokens: usageMetadata.candidatesTokenCount ?? 0,
+    totalTokens: usageMetadata.totalTokenCount ?? 0,
+  };
+}
 
 // Wrapper to make Gemini's ChatSession compatible with IChatSession
 class GeminiChatSessionWrapper implements IChatSession {
-  constructor(private session: ChatSession) {}
+  constructor(
+    private session: ChatSession,
+    private modelName: string,
+    private userId?: number
+  ) {}
 
   async sendMessage(message: string): Promise<ILLMResponse> {
     const result = await this.session.sendMessage(message);
+    const usage = extractUsage(result.response.usageMetadata);
+    if (this.userId && usage) {
+      await usageService.recordUsage(this.userId, this.modelName, usage);
+    }
     return {
       response: {
         text: () => result.response.text(),
+        usage,
       },
     };
   }
@@ -17,17 +43,22 @@ class GeminiChatSessionWrapper implements IChatSession {
 
 export class GeminiLLMService implements ILLMService {
   private readonly genAI: GoogleGenerativeAI;
+  private readonly model: string;
+  private readonly userId?: number;
 
   /**
    * Initializes the Gemini API client.
-   * @param apiKey The Gemini API key. Defaults to process.env.GEMINI_API_KEY.
+   * @param apiKey The user-provided Gemini API key.
+   * @param model The selected Gemini model name.
+   * @param userId Optional user ID for recording token usage.
    */
-  constructor(apiKey?: string) {
-    const key = apiKey || process.env.GEMINI_API_KEY;
-    if (!key) {
-      throw new Error('GEMINI_API_KEY environment variable is not set. Cannot initialize LLM client.');
+  constructor(apiKey: string, model: string = 'gemini-2.5-flash-lite', userId?: number) {
+    if (!apiKey || apiKey.trim().length === 0) {
+      throw new Error('Gemini API key is required. Cannot initialize LLM client.');
     }
-    this.genAI = new GoogleGenerativeAI(key);
+    this.genAI = new GoogleGenerativeAI(apiKey);
+    this.model = model;
+    this.userId = userId;
   }
 
   /**
@@ -36,9 +67,13 @@ export class GeminiLLMService implements ILLMService {
    * @param userPrompt The actual prompt from the user or system to generate a response for.
    * @returns The generated text.
    */
-  public async generateContent(systemInstruction: string, userPrompt: string): Promise<string> {
+  public async generateContent(
+    systemInstruction: string,
+    userPrompt: string,
+    userId?: number
+  ): Promise<string> {
     const model = this.genAI.getGenerativeModel({
-      model: 'gemini-2.5-flash-lite',
+      model: this.model,
       systemInstruction,
     });
 
@@ -50,13 +85,18 @@ export class GeminiLLMService implements ILLMService {
         )
       ]);
       const response = result.response;
+      const usage = extractUsage(response.usageMetadata);
+      const effectiveUserId = userId ?? this.userId;
+      if (effectiveUserId && usage) {
+        await usageService.recordUsage(effectiveUserId, this.model, usage);
+      }
       return response.text();
     } catch (error) {
       if (error instanceof Error && error.message === 'LLM_TIMEOUT') {
-        console.error('LLM Timeout: Request exceeded 30 seconds.');
+        logger.error({ model: this.model }, 'LLM Timeout: Request exceeded 30 seconds.');
         throw new Error('LLM request timed out. Please try again later.');
       }
-      console.error('Error generating content from LLM:', error);
+      logger.error({ err: error, model: this.model }, 'Error generating content from LLM');
       throw new Error('Failed to generate content from LLM gateway.');
     }
   }
@@ -66,12 +106,12 @@ export class GeminiLLMService implements ILLMService {
    * @param systemInstruction The system prompt / context to guide the LLM behavior.
    * @returns An IChatSession object that can be used to send messages and maintain history.
    */
-  public startChat(systemInstruction: string): IChatSession {
+  public startChat(systemInstruction: string, userId?: number): IChatSession {
     const model = this.genAI.getGenerativeModel({
-      model: 'gemini-2.5-flash-lite',
+      model: this.model,
       systemInstruction,
     });
 
-    return new GeminiChatSessionWrapper(model.startChat());
+    return new GeminiChatSessionWrapper(model.startChat(), this.model, userId ?? this.userId);
   }
 }

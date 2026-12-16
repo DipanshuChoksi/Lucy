@@ -7,14 +7,16 @@ import { useSettings } from "./hooks/useSettings";
 import { StorageProviderSelector } from "./components/StorageProviderSelector";
 import { GitHubSettings } from "./components/GitHubSettings";
 import { S3Settings } from "./components/S3Settings";
+import { LlmSettings } from "./components/LlmSettings";
 import { MarkdownEditor } from "@/src/components/ui/MarkdownEditor";
+import { ModelUsageCard } from "./components/ModelUsageCard";
 
 export const SettingsForm: React.FC = () => {
-  const { formData, updateField, saveSettings, isSaving, saveSuccess } =
+  const { formData, modelUsage, updateField, saveSettings, isSaving, saveSuccess } =
     useSettings();
 
   return (
-    <div className="flex flex-col gap-8">
+    <form onSubmit={saveSettings} className="flex flex-col gap-8">
       <section className="flex flex-col gap-6">
         <StorageProviderSelector
           value={formData.storageProvider}
@@ -48,6 +50,18 @@ export const SettingsForm: React.FC = () => {
         </div>
 
         <div className="pb-6 border-b border-hairline/70">
+          <h2 className="text-sm font-semibold text-ink mb-4">AI Model &amp; API Key</h2>
+          <LlmSettings
+            provider={formData.llmProvider}
+            model={formData.llmModel}
+            apiKey={formData.llmApiKey}
+            onProviderChange={(val) => updateField("llmProvider", val)}
+            onModelChange={(val) => updateField("llmModel", val)}
+            onApiKeyChange={(val) => updateField("llmApiKey", val)}
+          />
+        </div>
+
+        <div className="pb-6 border-b border-hairline/70">
           <h2 className="text-sm font-semibold text-ink mb-2">Custom Prompt</h2>
           <p className="text-xs text-ink-muted mb-4">
             Add custom instructions in Markdown to tailor how your notes are processed.
@@ -62,9 +76,8 @@ export const SettingsForm: React.FC = () => {
 
       <div className="pt-5 border-t border-hairline/70 flex justify-end">
         <button
-          type="button"
+          type="submit"
           disabled={isSaving}
-          onClick={saveSettings as any}
           className={`flex items-center justify-center gap-2 text-sm font-medium rounded-lg px-4 py-2 cursor-pointer transition-all duration-150 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50 disabled:cursor-not-allowed ${
             saveSuccess
               ? "bg-semantic-success text-on-primary"
@@ -83,6 +96,7 @@ export const SettingsForm: React.FC = () => {
           </span>
         </button>
       </div>
-    </div>
+      <ModelUsageCard usage={modelUsage} />
+    </form>
   );
 };

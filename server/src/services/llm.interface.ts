@@ -1,6 +1,13 @@
+export interface ILLMUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
 export interface ILLMResponse {
   response: {
     text(): string;
+    usage?: ILLMUsage;
   };
 }
 
@@ -9,6 +16,6 @@ export interface IChatSession {
 }
 
 export interface ILLMService {
-  generateContent(systemInstruction: string, userPrompt: string): Promise<string>;
-  startChat(systemInstruction: string): IChatSession;
+  generateContent(systemInstruction: string, userPrompt: string, userId?: number): Promise<string>;
+  startChat(systemInstruction: string, userId?: number): IChatSession;
 }

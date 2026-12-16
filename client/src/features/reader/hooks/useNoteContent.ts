@@ -4,6 +4,7 @@ import { NoteContent } from '../types';
 
 export function useNoteContent(id: string | string[] | undefined) {
   const [noteContent, setNoteContent] = useState<NoteContent>(null);
+  const [noteTitle, setNoteTitle] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
 
@@ -15,7 +16,11 @@ export function useNoteContent(id: string | string[] | undefined) {
       setError('');
       try {
         const data = await apiFetch(`/api/notes/${id}`);
-        let parsed = data?.content;
+        const fileData = data?.file;
+        if (fileData?.title || data?.title) {
+          setNoteTitle(fileData?.title || data?.title);
+        }
+        let parsed = fileData ? (fileData.status !== 'DONE' ? { status: fileData.status, title: fileData.title } : fileData.content) : data?.content;
         if (typeof parsed === 'string') {
           try {
             parsed = JSON.parse(parsed);
@@ -35,6 +40,6 @@ export function useNoteContent(id: string | string[] | undefined) {
     fetchContent();
   }, [id]);
 
-  return { noteContent, loading, error };
+  return { noteContent, noteTitle, loading, error };
 }
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { apiFetch } from '@/src/lib/api';
-import { SettingsFormData, StorageProvider } from '../types';
+import { ModelUsageItem, SettingsFormData, StorageProvider, LLMProvider } from '../types';
 
 const initialSettings: SettingsFormData = {
   storageProvider: 'GITHUB',
@@ -12,10 +12,14 @@ const initialSettings: SettingsFormData = {
   s3Region: '',
   s3AccessKeyId: '',
   s3SecretAccessKey: '',
+  llmProvider: 'GEMINI',
+  llmModel: 'gemini-2.5-flash-lite',
+  llmApiKey: '',
 };
 
 export function useSettings() {
   const [formData, setFormData] = useState<SettingsFormData>(initialSettings);
+  const [modelUsage, setModelUsage] = useState<ModelUsageItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -35,7 +39,11 @@ export function useSettings() {
             s3AccessKeyId: data.s3AccessKeyId || '',
             s3SecretAccessKey: data.s3SecretAccessKey || '',
             customPrompt: data.customPrompt || '',
+            llmProvider: (data.llmProvider as LLMProvider) || 'GEMINI',
+            llmModel: data.llmModel || 'gemini-2.5-flash-lite',
+            llmApiKey: data.llmApiKey || '',
           });
+          setModelUsage(Array.isArray(data.modelUsage) ? data.modelUsage : []);
         }
       } catch (error) {
         console.error('Failed to load settings:', error);
@@ -50,7 +58,7 @@ export function useSettings() {
   }, [errorMessage]);
 
   useEffect(() => {
-    if (successMessage) toast.success(successMessage, {position: 'top-right'});
+    if (successMessage) toast.success(successMessage, {position: 'bottom-right'});
   }, [successMessage]);
 
   const updateField = (field: keyof SettingsFormData, value: string) => {
@@ -90,6 +98,7 @@ export function useSettings() {
 
   return {
     formData,
+    modelUsage,
     updateField,
     saveSettings,
     isSaving,

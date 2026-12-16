@@ -1,5 +1,6 @@
 import { S3Client, PutObjectCommand, ListObjectsV2Command, GetObjectCommand, DeleteObjectCommand, CopyObjectCommand } from '@aws-sdk/client-s3';
 import { StorageAdapter, NoteMetadata } from './storage.adapter';
+import { logger } from '../../lib/logger';
 
 export class S3StorageAdapter implements StorageAdapter {
   private s3Client: S3Client;
@@ -29,7 +30,7 @@ export class S3StorageAdapter implements StorageAdapter {
 
       await this.s3Client.send(command);
     } catch (error) {
-      console.error('S3 Upload Error:', error);
+      logger.error({ err: error }, 'S3 Upload Error');
       throw new Error(`Failed to upload to S3: ${(error as Error).message}`);
     }
   }
@@ -51,7 +52,7 @@ export class S3StorageAdapter implements StorageAdapter {
           lastModified: item.LastModified,
         }));
     } catch (error) {
-      console.error('S3 List Error:', error);
+      logger.error({ err: error }, 'S3 List Error');
       return [];
     }
   }
@@ -78,7 +79,7 @@ export class S3StorageAdapter implements StorageAdapter {
         stream.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
       });
     } catch (error) {
-      console.error('S3 Get Content Error:', error);
+      logger.error({ err: error }, 'S3 Get Content Error');
       throw new Error(`Failed to fetch note content from S3: ${(error as Error).message}`);
     }
   }
@@ -92,7 +93,7 @@ export class S3StorageAdapter implements StorageAdapter {
 
       await this.s3Client.send(command);
     } catch (error) {
-      console.error('S3 Delete Error:', error);
+      logger.error({ err: error }, 'S3 Delete Error');
       throw new Error(`Failed to delete note from S3: ${(error as Error).message}`);
     }
   }
@@ -112,7 +113,7 @@ export class S3StorageAdapter implements StorageAdapter {
       });
       await this.s3Client.send(deleteCommand);
     } catch (error) {
-      console.error('S3 Rename Error:', error);
+      logger.error({ err: error }, 'S3 Rename Error');
       throw new Error(`Failed to rename note in S3: ${(error as Error).message}`);
     }
   }

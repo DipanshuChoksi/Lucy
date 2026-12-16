@@ -88,7 +88,15 @@ function LoginForm() {
           </div>
 
           <div>
-            <label className="block text-button text-ink-muted mb-1.5">Password</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-button text-ink-muted">Password</label>
+              <Link
+                href="/forgot-password"
+                className="text-caption text-primary hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-tertiary" />
               <input

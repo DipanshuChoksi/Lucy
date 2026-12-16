@@ -6,6 +6,8 @@ import { videoQueue } from '../queues/video.queue';
 import { asyncHandler } from '../utils/async-handler.util';
 import { sendSuccess } from '../utils/response.util';
 import { AppError } from '../errors/app-error';
+import { HttpStatus } from '../constants/http-status';
+import { DEFAULT_LLM_PROVIDER } from '../constants/llm';
 
 export class YouTubeController {
   processVideo = asyncHandler(async (req: Request, res: Response) => {
@@ -13,12 +15,12 @@ export class YouTubeController {
     const email = (req as any).user?.email;
 
     if (!email) {
-      throw new AppError('Unauthorized', 401);
+      throw new AppError('Unauthorized', HttpStatus.UNAUTHORIZED);
     }
 
     const userSettings = await settingsService.getSettings(email);
     if (!userSettings) {
-      throw new AppError('User settings not found.', 400);
+      throw new AppError('User settings not found.', HttpStatus.BAD_REQUEST);
     }
 
     const targetStorageProvider: 'GITHUB' | 'S3' =
@@ -33,7 +35,7 @@ export class YouTubeController {
         !userSettings.s3Integration?.accessKeyId ||
         !userSettings.s3Integration?.secretAccessKey
       ) {
-        throw new AppError('S3 storage is not fully configured in settings.', 400);
+        throw new AppError('S3 storage is not fully configured in settings.', HttpStatus.BAD_REQUEST);
       }
     } else {
       if (
@@ -45,6 +47,18 @@ export class YouTubeController {
           400
         );
       }
+    }
+
+    const activeProvider = userSettings.settings?.llmProvider || DEFAULT_LLM_PROVIDER;
+    const activeLlmKey = userSettings.llmApiKeys?.find(
+      (k) => k.provider === activeProvider
+    )?.encryptedApiKey;
+
+    if (!activeLlmKey) {
+      throw new AppError(
+        `API key for ${activeProvider} is not configured in settings.`,
+        HttpStatus.BAD_REQUEST
+      );
     }
 
     const metadata = await youtubeService.getVideoMetadata(youtubeLink);
@@ -81,19 +95,19 @@ export class YouTubeController {
       res,
       { jobId: job.id, fileId: createdFile.id, status: 'queued' },
       'Video processing started in the background.',
-      202
+      HttpStatus.ACCEPTED
     );
   });
 
   getJobStatus = asyncHandler(async (req: Request, res: Response) => {
     const { jobId } = req.params;
     if (!jobId) {
-      throw new AppError('jobId is required', 400);
+      throw new AppError('jobId is required', HttpStatus.BAD_REQUEST);
     }
 
     const job = await videoQueue.getJob(jobId);
     if (!job) {
-      throw new AppError('Job not found', 404);
+      throw new AppError('Job not found', HttpStatus.NOT_FOUND);
     }
 
     const state = await job.getState();

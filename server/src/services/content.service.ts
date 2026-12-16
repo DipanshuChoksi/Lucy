@@ -1,4 +1,6 @@
-import { llmServer } from './llm.factory';
+import { LLMFactory } from './llm.factory';
+import { LLMProvider } from '../constants/llm';
+import { logger } from '../lib/logger';
 
 export const DEFAULT_CONTENT_PROCESSOR_PROMPT = `You are an expert technical writer, engineering mentor, and active recall specialist.Your task is to analyze the provided technical content(e.g., a video transcript, article, podcast transcript, documentation, presentation, or technical discussion) and produce a highly structured Markdown document.
 
@@ -116,14 +118,29 @@ export class ContentService {
    * @param text The raw content text to process.
    * @returns A structured Markdown string containing the summary and flashcards.
    */
-  public async processContent(text: string, customPrompt?: string | null): Promise<string> {
+  public async processContent(
+    text: string,
+    customPrompt?: string | null,
+    llmConfig?: { provider: LLMProvider; apiKey: string; model: string; userId?: number }
+  ): Promise<string> {
+    if (!llmConfig || !llmConfig.apiKey) {
+      throw new Error('LLM API key is required to process content.');
+    }
+
     try {
       const systemPrompt =
         customPrompt && customPrompt.trim().length > 0
           ? customPrompt.trim()
           : DEFAULT_CONTENT_PROCESSOR_PROMPT;
 
-      let markdown = await llmServer.generateContent(
+      const llmService = LLMFactory.createService(
+        llmConfig.provider,
+        llmConfig.apiKey,
+        llmConfig.model,
+        llmConfig.userId
+      );
+
+      let markdown = await llmService.generateContent(
         systemPrompt,
         `Here is the content to process:\n\n${text}`
       );
@@ -142,7 +159,7 @@ export class ContentService {
 
       return markdown.trim();
     } catch (error) {
-      console.error('Error processing content via LLM:', error);
+      logger.error({ err: error }, 'Error processing content via LLM');
       throw new Error('Failed to summarize content and generate flashcards.');
     }
   }

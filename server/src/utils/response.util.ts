@@ -1,4 +1,6 @@
 import { Response } from 'express';
+import { HttpStatus } from '../constants/http-status';
+
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
@@ -20,7 +22,7 @@ export const sendSuccess = <T>(
   res: Response,
   data?: T,
   message?: string,
-  statusCode = 200
+  statusCode = HttpStatus.OK
 ): Response => {
   const body: ApiResponse<T> = {
     success: true,
@@ -42,7 +44,7 @@ export const sendSuccess = <T>(
 export const sendError = (
   res: Response,
   error = 'Internal server error',
-  statusCode = 500,
+  statusCode = HttpStatus.INTERNAL_SERVER_ERROR,
   errors?: unknown
 ): Response => {
   const body: ApiResponse = {
