@@ -8,9 +8,7 @@ import {
 import { youtubeService } from '../services/youtube.service';
 import { contentService } from '../services/content.service';
 import { settingsService } from '../services/settings.service';
-import { StorageAdapter } from '../services/storage/storage.adapter';
-import { GitHubStorageAdapter } from '../services/storage/github.adapter';
-import { S3StorageAdapter } from '../services/storage/s3.adapter';
+import { createStorageAdapter } from '../services/storage/storage.factory';
 import { prisma } from '../lib/prisma';
 import { logger } from '../lib/logger';
 import {
@@ -65,38 +63,10 @@ export async function processVideoJob(
 
   await job.updateProgress(70);
 
-  let storageAdapter: StorageAdapter;
-  let target: string;
-
-  if (storageProvider === 'S3') {
-    if (
-      !userSettings.s3Integration?.bucket ||
-      !userSettings.s3Integration?.region ||
-      !userSettings.s3Integration?.accessKeyId ||
-      !userSettings.s3Integration?.secretAccessKey
-    ) {
-      throw new Error('S3 storage is not fully configured in settings.');
-    }
-    storageAdapter = new S3StorageAdapter(
-      userSettings.s3Integration.region,
-      userSettings.s3Integration.accessKeyId,
-      userSettings.s3Integration.secretAccessKey
-    );
-    target = userSettings.s3Integration.bucket;
-  } else {
-    if (
-      !userSettings.githubIntegration?.repoName ||
-      !userSettings.githubIntegration?.encryptedToken
-    ) {
-      throw new Error(
-        'Obsidian GitHub repository or GitHub Token is not configured in settings.'
-      );
-    }
-    storageAdapter = new GitHubStorageAdapter(
-      userSettings.githubIntegration.encryptedToken
-    );
-    target = userSettings.githubIntegration.repoName;
-  }
+  const { adapter: storageAdapter, target } = createStorageAdapter(
+    userSettings,
+    storageProvider
+  );
 
   await storageAdapter.pushToRepository(target, filename, structuredNotes);
 

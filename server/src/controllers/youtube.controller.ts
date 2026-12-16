@@ -63,7 +63,7 @@ export class YouTubeController {
 
     const metadata = await youtubeService.getVideoMetadata(youtubeLink);
     const title = metadata.title;
-    const filename = `${title}.md`;
+    const filename = `${title}-${Date.now()}.md`;
 
     const createdFile = await prisma.file.create({
       data: {
