@@ -3,18 +3,18 @@ import { encrypt, decrypt } from '../utils/encryption.util';
 import { DEFAULT_LLM_MODEL, DEFAULT_LLM_PROVIDER } from '../constants/llm';
 
 export interface UpdateSettingsDto {
-  githubToken?: string;
+  githubToken?: string | null;
   obsidianRepo?: string;
   techStack?: string;
   storageProvider?: string;
   customPrompt?: string;
   s3Bucket?: string;
   s3Region?: string;
-  s3AccessKeyId?: string;
-  s3SecretAccessKey?: string;
+  s3AccessKeyId?: string | null;
+  s3SecretAccessKey?: string | null;
   llmProvider?: string;
   llmModel?: string;
-  llmApiKey?: string;
+  llmApiKey?: string | null;
 }
 
 export class SettingsService {
@@ -77,7 +77,7 @@ export class SettingsService {
               repoName: data.obsidianRepo || undefined,
             },
             update: {
-              encryptedToken: data.githubToken === '' ? null : githubToken,
+              encryptedToken: data.githubToken === null ? null : githubToken,
               repoName: data.obsidianRepo === '' ? null : data.obsidianRepo,
             }
           }
@@ -93,8 +93,8 @@ export class SettingsService {
             update: {
               bucket: data.s3Bucket === '' ? null : data.s3Bucket,
               region: data.s3Region === '' ? null : data.s3Region,
-              accessKeyId: data.s3AccessKeyId === '' ? null : s3AccessKeyId,
-              secretAccessKey: data.s3SecretAccessKey === '' ? null : s3SecretAccessKey,
+              accessKeyId: data.s3AccessKeyId === null ? null : s3AccessKeyId,
+              secretAccessKey: data.s3SecretAccessKey === null ? null : s3SecretAccessKey,
             }
           }
         }
@@ -133,9 +133,9 @@ export class SettingsService {
       }
     });
 
-    if (data.llmApiKey !== undefined) {
+    if (data.llmApiKey !== undefined && data.llmApiKey !== '') {
       const targetProvider = data.llmProvider || user.settings?.llmProvider || DEFAULT_LLM_PROVIDER;
-      if (data.llmApiKey === '') {
+      if (data.llmApiKey === null) {
         await prisma.llmApiKey.deleteMany({
           where: { userId: user.id, provider: targetProvider },
         });

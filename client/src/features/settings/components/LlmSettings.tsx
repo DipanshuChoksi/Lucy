@@ -15,18 +15,24 @@ interface LlmSettingsProps {
   provider: LLMProvider;
   model: string;
   apiKey: string;
+  apiKeyIsSet?: boolean;
+  apiKeyLast4?: string | null;
   onProviderChange: (val: LLMProvider) => void;
   onModelChange: (val: string) => void;
   onApiKeyChange: (val: string) => void;
+  onRemoveApiKey?: () => void;
 }
 
 export const LlmSettings: React.FC<LlmSettingsProps> = ({
   provider,
   model,
   apiKey,
+  apiKeyIsSet,
+  apiKeyLast4,
   onProviderChange,
   onModelChange,
   onApiKeyChange,
+  onRemoveApiKey,
 }) => {
   const activeProvider =
     LLM_PROVIDER_OPTIONS.find((p) => p.value === provider) || LLM_PROVIDER_OPTIONS[0];
@@ -78,15 +84,32 @@ export const LlmSettings: React.FC<LlmSettingsProps> = ({
       </div>
 
       <div className="flex flex-col gap-1.5 sm:col-span-2">
-        <label htmlFor="llm-api-key" className="text-xs font-medium text-ink-muted">
-          API Key ({activeProvider.label})
-        </label>
+        <div className="flex items-center justify-between">
+          <label htmlFor="llm-api-key" className="text-xs font-medium text-ink-muted">
+            API Key ({activeProvider.label})
+          </label>
+          {apiKeyIsSet && onRemoveApiKey && (
+            <button
+              type="button"
+              onClick={onRemoveApiKey}
+              className="text-xs text-semantic-danger hover:underline cursor-pointer"
+            >
+              Remove
+            </button>
+          )}
+        </div>
         <input
           id="llm-api-key"
           type="password"
           value={apiKey}
           onChange={(e) => onApiKeyChange(e.target.value)}
-          placeholder="Enter your API key..."
+          placeholder={
+            apiKeyIsSet
+              ? apiKeyLast4
+                ? `Saved (••••${apiKeyLast4}). Enter a new key to replace`
+                : 'Saved. Enter a new key to replace'
+              : 'Enter your API key...'
+          }
           autoComplete="off"
           className="w-full rounded-lg border border-hairline bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/40"
         />

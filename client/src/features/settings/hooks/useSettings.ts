@@ -1,7 +1,14 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { apiFetch } from '@/src/lib/api';
-import { ModelUsageItem, SettingsFormData, StorageProvider, LLMProvider } from '../types';
+import { ModelUsageItem, SecretFieldKey, SecretStatus, SettingsFormData, StorageProvider, LLMProvider } from '../types';
+
+const emptySecretStatus: Record<SecretFieldKey, SecretStatus> = {
+  githubToken: { isSet: false, last4: null },
+  s3AccessKeyId: { isSet: false, last4: null },
+  s3SecretAccessKey: { isSet: false, last4: null },
+  llmApiKey: { isSet: false, last4: null },
+};
 
 const initialSettings: SettingsFormData = {
   storageProvider: 'GITHUB',
@@ -19,6 +26,7 @@ const initialSettings: SettingsFormData = {
 
 export function useSettings() {
   const [formData, setFormData] = useState<SettingsFormData>(initialSettings);
+  const [secretStatus, setSecretStatus] = useState<Record<SecretFieldKey, SecretStatus>>(emptySecretStatus);
   const [modelUsage, setModelUsage] = useState<ModelUsageItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -33,15 +41,21 @@ export function useSettings() {
           setFormData({
             storageProvider: (data.storageProvider as StorageProvider) || 'GITHUB',
             obsidianRepo: data.obsidianRepo || '',
-            githubToken: data.githubToken || '',
+            githubToken: '',
             s3Bucket: data.s3Bucket || '',
             s3Region: data.s3Region || '',
-            s3AccessKeyId: data.s3AccessKeyId || '',
-            s3SecretAccessKey: data.s3SecretAccessKey || '',
+            s3AccessKeyId: '',
+            s3SecretAccessKey: '',
             customPrompt: data.customPrompt || '',
             llmProvider: (data.llmProvider as LLMProvider) || 'GEMINI',
             llmModel: data.llmModel || 'gemini-2.5-flash-lite',
-            llmApiKey: data.llmApiKey || '',
+            llmApiKey: '',
+          });
+          setSecretStatus({
+            githubToken: data.githubToken || { isSet: false, last4: null },
+            s3AccessKeyId: data.s3AccessKeyId || { isSet: false, last4: null },
+            s3SecretAccessKey: data.s3SecretAccessKey || { isSet: false, last4: null },
+            llmApiKey: data.llmApiKey || { isSet: false, last4: null },
           });
           setModelUsage(Array.isArray(data.modelUsage) ? data.modelUsage : []);
         }
@@ -74,13 +88,29 @@ export function useSettings() {
     setSuccessMessage('');
 
     try {
-      await apiFetch('/api/settings', {
+      const data = await apiFetch('/api/settings', {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(formData),
       });
+
+      if (data) {
+        setSecretStatus({
+          githubToken: data.githubToken || { isSet: false, last4: null },
+          s3AccessKeyId: data.s3AccessKeyId || { isSet: false, last4: null },
+          s3SecretAccessKey: data.s3SecretAccessKey || { isSet: false, last4: null },
+          llmApiKey: data.llmApiKey || { isSet: false, last4: null },
+        });
+        setFormData((prev) => ({
+          ...prev,
+          githubToken: '',
+          s3AccessKeyId: '',
+          s3SecretAccessKey: '',
+          llmApiKey: '',
+        }));
+      }
 
       setIsSaving(false);
       setSaveSuccess(true);
@@ -96,11 +126,39 @@ export function useSettings() {
     }
   };
 
+  const removeSecret = async (field: SecretFieldKey) => {
+    setErrorMessage('');
+    setSuccessMessage('');
+    try {
+      await apiFetch('/api/settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ [field]: null }),
+      });
+      setSecretStatus((prev) => ({
+        ...prev,
+        [field]: { isSet: false, last4: null },
+      }));
+      setFormData((prev) => ({
+        ...prev,
+        [field]: '',
+      }));
+      setSuccessMessage('Key removed successfully.');
+    } catch (error: any) {
+      console.error('Error removing key:', error);
+      setErrorMessage(error.message || 'Error removing key');
+    }
+  };
+
   return {
     formData,
+    secretStatus,
     modelUsage,
     updateField,
     saveSettings,
+    removeSecret,
     isSaving,
     saveSuccess,
   };

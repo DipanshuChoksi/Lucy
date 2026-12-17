@@ -12,6 +12,13 @@ import {
   isSupportedProvider,
 } from '../constants/llm';
 
+function formatSecret(value: string | null | undefined): { isSet: boolean; last4: string | null } {
+  if (!value) {
+    return { isSet: false, last4: null };
+  }
+  return { isSet: true, last4: value.slice(-4) };
+}
+
 export class SettingsController {
   getSettings = asyncHandler(async (req: Request, res: Response) => {
     const email = (req as any).user?.email;
@@ -32,18 +39,18 @@ export class SettingsController {
     return sendSuccess(res, {
       id: user.id,
       email: user.email,
-      githubToken: user.githubIntegration?.encryptedToken || null,
+      githubToken: formatSecret(user.githubIntegration?.encryptedToken),
       obsidianRepo: user.githubIntegration?.repoName,
       techStack: user.settings?.techStack,
       customPrompt: user.settings?.customPrompt || '',
       storageProvider: user.settings?.storageProvider,
       s3Bucket: user.s3Integration?.bucket,
       s3Region: user.s3Integration?.region,
-      s3AccessKeyId: user.s3Integration?.accessKeyId || null,
-      s3SecretAccessKey: user.s3Integration?.secretAccessKey || null,
+      s3AccessKeyId: formatSecret(user.s3Integration?.accessKeyId),
+      s3SecretAccessKey: formatSecret(user.s3Integration?.secretAccessKey),
       llmProvider: activeProvider,
       llmModel: user.settings?.llmModel || DEFAULT_LLM_MODEL,
-      llmApiKey: activeLlmKey,
+      llmApiKey: formatSecret(activeLlmKey),
       modelUsage,
     });
   });
@@ -92,27 +99,31 @@ export class SettingsController {
     });
 
     const activeProvider = user.settings?.llmProvider || DEFAULT_LLM_PROVIDER;
-    const activeLlmKey = llmApiKey !== undefined
-      ? (llmApiKey || null)
-      : (user.llmApiKeys?.find((k) => k.provider === activeProvider)?.encryptedApiKey || null);
+    const resolveSecret = (incoming: string | null | undefined, existing: string | null | undefined) => {
+      if (incoming === null) return formatSecret(null);
+      if (incoming) return formatSecret(incoming);
+      return formatSecret(existing);
+    };
+
+    const existingLlmKey = user.llmApiKeys?.find((k) => k.provider === activeProvider)?.encryptedApiKey;
 
     return sendSuccess(
       res,
       {
         id: user.id,
         email: user.email,
-        githubToken: githubToken || user.githubIntegration?.encryptedToken || null,
+        githubToken: resolveSecret(githubToken, user.githubIntegration?.encryptedToken),
         obsidianRepo: user.githubIntegration?.repoName,
         techStack: user.settings?.techStack,
         customPrompt: user.settings?.customPrompt || '',
         storageProvider: user.settings?.storageProvider,
         s3Bucket: user.s3Integration?.bucket,
         s3Region: user.s3Integration?.region,
-        s3AccessKeyId: s3AccessKeyId || user.s3Integration?.accessKeyId || null,
-        s3SecretAccessKey: s3SecretAccessKey || user.s3Integration?.secretAccessKey || null,
+        s3AccessKeyId: resolveSecret(s3AccessKeyId, user.s3Integration?.accessKeyId),
+        s3SecretAccessKey: resolveSecret(s3SecretAccessKey, user.s3Integration?.secretAccessKey),
         llmProvider: activeProvider,
         llmModel: user.settings?.llmModel || DEFAULT_LLM_MODEL,
-        llmApiKey: activeLlmKey,
+        llmApiKey: resolveSecret(llmApiKey, existingLlmKey),
       },
       'Settings updated successfully.'
     );

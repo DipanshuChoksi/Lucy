@@ -6,10 +6,16 @@ interface S3SettingsProps {
   region: string;
   accessKeyId: string;
   secretAccessKey: string;
+  accessKeyIsSet?: boolean;
+  accessKeyLast4?: string | null;
+  secretKeyIsSet?: boolean;
+  secretKeyLast4?: string | null;
   onBucketChange: (value: string) => void;
   onRegionChange: (value: string) => void;
   onAccessKeyChange: (value: string) => void;
   onSecretKeyChange: (value: string) => void;
+  onRemoveAccessKey?: () => void;
+  onRemoveSecretKey?: () => void;
 }
 
 export function S3Settings({
@@ -17,10 +23,16 @@ export function S3Settings({
   region,
   accessKeyId,
   secretAccessKey,
+  accessKeyIsSet,
+  accessKeyLast4,
+  secretKeyIsSet,
+  secretKeyLast4,
   onBucketChange,
   onRegionChange,
   onAccessKeyChange,
   onSecretKeyChange,
+  onRemoveAccessKey,
+  onRemoveSecretKey,
 }: S3SettingsProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -60,7 +72,10 @@ export function S3Settings({
         icon={<Key size={15} className="text-ink-subtle" aria-hidden="true" />}
         value={accessKeyId}
         placeholder="AKIAIOSFODNN7EXAMPLE"
+        isSet={accessKeyIsSet}
+        last4={accessKeyLast4}
         onChange={onAccessKeyChange}
+        onRemove={onRemoveAccessKey}
       />
 
       <SecretInput
@@ -69,7 +84,10 @@ export function S3Settings({
         icon={<Key size={15} className="text-ink-subtle" aria-hidden="true" />}
         value={secretAccessKey}
         placeholder="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+        isSet={secretKeyIsSet}
+        last4={secretKeyLast4}
         onChange={onSecretKeyChange}
+        onRemove={onRemoveSecretKey}
       />
     </div>
   );

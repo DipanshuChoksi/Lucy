@@ -10,6 +10,13 @@ export interface ModelUsageItem {
   updatedAt: string;
 }
 
+export interface SecretStatus {
+  isSet: boolean;
+  last4: string | null;
+}
+
+export type SecretFieldKey = 'githubToken' | 's3AccessKeyId' | 's3SecretAccessKey' | 'llmApiKey';
+
 export interface SettingsFormData {
   storageProvider: StorageProvider;
   customPrompt: string;

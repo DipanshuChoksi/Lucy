@@ -4,16 +4,22 @@ import { SecretInput } from './SecretInput';
 interface GitHubSettingsProps {
   obsidianRepo: string;
   githubToken: string;
+  tokenIsSet?: boolean;
+  tokenLast4?: string | null;
   onRepoChange: (value: string) => void;
   onTokenChange: (value: string) => void;
+  onRemoveToken?: () => void;
   onSubmit: (e?: React.FormEvent) => void;
 }
 
 export function GitHubSettings({
   obsidianRepo,
   githubToken,
+  tokenIsSet,
+  tokenLast4,
   onRepoChange,
   onTokenChange,
+  onRemoveToken,
   onSubmit,
 }: GitHubSettingsProps) {
   return (
@@ -46,7 +52,10 @@ export function GitHubSettings({
         icon={<Key size={15} className="text-ink-subtle" aria-hidden="true" />}
         value={githubToken}
         placeholder="ghp_xxxxxxxxxxxx"
+        isSet={tokenIsSet}
+        last4={tokenLast4}
         onChange={onTokenChange}
+        onRemove={onRemoveToken}
       />
     </div>
   );

@@ -12,7 +12,7 @@ import { MarkdownEditor } from "@/src/components/ui/MarkdownEditor";
 import { ModelUsageCard } from "./components/ModelUsageCard";
 
 export const SettingsForm: React.FC = () => {
-  const { formData, modelUsage, updateField, saveSettings, isSaving, saveSuccess } =
+  const { formData, secretStatus, modelUsage, updateField, saveSettings, removeSecret, isSaving, saveSuccess } =
     useSettings();
 
   return (
@@ -29,8 +29,11 @@ export const SettingsForm: React.FC = () => {
           <GitHubSettings
             obsidianRepo={formData.obsidianRepo}
             githubToken={formData.githubToken}
+            tokenIsSet={secretStatus.githubToken.isSet}
+            tokenLast4={secretStatus.githubToken.last4}
             onRepoChange={(val) => updateField("obsidianRepo", val)}
             onTokenChange={(val) => updateField("githubToken", val)}
+            onRemoveToken={() => removeSecret("githubToken")}
             onSubmit={saveSettings}
           />
         </div>
@@ -42,10 +45,16 @@ export const SettingsForm: React.FC = () => {
             region={formData.s3Region}
             accessKeyId={formData.s3AccessKeyId}
             secretAccessKey={formData.s3SecretAccessKey}
+            accessKeyIsSet={secretStatus.s3AccessKeyId.isSet}
+            accessKeyLast4={secretStatus.s3AccessKeyId.last4}
+            secretKeyIsSet={secretStatus.s3SecretAccessKey.isSet}
+            secretKeyLast4={secretStatus.s3SecretAccessKey.last4}
             onBucketChange={(val) => updateField("s3Bucket", val)}
             onRegionChange={(val) => updateField("s3Region", val)}
             onAccessKeyChange={(val) => updateField("s3AccessKeyId", val)}
             onSecretKeyChange={(val) => updateField("s3SecretAccessKey", val)}
+            onRemoveAccessKey={() => removeSecret("s3AccessKeyId")}
+            onRemoveSecretKey={() => removeSecret("s3SecretAccessKey")}
           />
         </div>
 
@@ -55,9 +64,12 @@ export const SettingsForm: React.FC = () => {
             provider={formData.llmProvider}
             model={formData.llmModel}
             apiKey={formData.llmApiKey}
+            apiKeyIsSet={secretStatus.llmApiKey.isSet}
+            apiKeyLast4={secretStatus.llmApiKey.last4}
             onProviderChange={(val) => updateField("llmProvider", val)}
             onModelChange={(val) => updateField("llmModel", val)}
             onApiKeyChange={(val) => updateField("llmApiKey", val)}
+            onRemoveApiKey={() => removeSecret("llmApiKey")}
           />
         </div>
 
