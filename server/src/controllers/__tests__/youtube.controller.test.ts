@@ -21,6 +21,7 @@ jest.mock('../../services/youtube.service', () => ({
 jest.mock('../../lib/prisma', () => ({
   prisma: {
     file: {
+      findFirst: jest.fn(),
       create: jest.fn(),
     },
   },
@@ -70,6 +71,25 @@ describe('YouTube Controller', () => {
       expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(400);
     });
 
+    it('should call next with 409 AppError if the same user and video is already processing', async () => {
+      (mockReq as any).user = { email: 'test@test.com' };
+      mockReq.body = { youtubeLink: 'https://youtube.com/watch?v=12345678901' };
+      (settingsService.getSettings as jest.Mock).mockResolvedValue({
+        id: 1,
+        settings: { storageProvider: 'GITHUB' },
+        githubIntegration: { repoName: 'repo', encryptedToken: 'token' },
+        llmApiKeys: [{ provider: 'GEMINI', encryptedApiKey: 'key' }],
+      });
+      (prisma.file.findFirst as jest.Mock).mockResolvedValue({ id: 99, status: 'PROCESSING' });
+
+      await youtubeController.processVideo(mockReq as Request, mockRes as Response, mockNext);
+      await new Promise(process.nextTick);
+
+      expect(mockNext).toHaveBeenCalledWith(expect.any(AppError));
+      expect((mockNext as jest.Mock).mock.calls[0][0].statusCode).toBe(409);
+      expect(videoQueue.add).not.toHaveBeenCalled();
+    });
+
     it('should enqueue job and return 202 for GITHUB storage', async () => {
       (mockReq as any).user = { email: 'test@test.com' };
       mockReq.body = { youtubeLink: 'https://youtube.com/watch?v=12345678901' };
@@ -85,6 +105,7 @@ describe('YouTube Controller', () => {
         channelUrl: 'https://youtube.com/@test',
         thumbnail: 'https://img.youtube.com/vi/123/default.jpg',
       });
+      (prisma.file.findFirst as jest.Mock).mockResolvedValue(null);
       (prisma.file.create as jest.Mock).mockResolvedValue({ id: 10 });
       (videoQueue.add as jest.Mock).mockResolvedValue({ id: 'job-123' });
 
@@ -163,6 +184,7 @@ describe('YouTube Controller', () => {
 
   describe('getJobStatus', () => {
     it('should call next with 404 AppError if job is not found', async () => {
+      (mockReq as any).user = { email: 'test@test.com' };
       mockReq.params = { jobId: 'job-999' };
       (videoQueue.getJob as jest.Mock).mockResolvedValue(null);
 
@@ -173,9 +195,11 @@ describe('YouTube Controller', () => {
     });
 
     it('should return job state and progress', async () => {
+      (mockReq as any).user = { email: 'test@test.com' };
       mockReq.params = { jobId: 'job-123' };
       (videoQueue.getJob as jest.Mock).mockResolvedValue({
         id: 'job-123',
+        data: { email: 'test@test.com' },
         getState: jest.fn().mockResolvedValue('active'),
         progress: 65,
         returnvalue: undefined,

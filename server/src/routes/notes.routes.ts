@@ -25,4 +25,7 @@ router.put('/:id', doubleCsrfProtection, notesController.renameNote);
 // Endpoint to update note content. Using a PATCH request.
 router.patch('/:id/content', doubleCsrfProtection, notesController.updateNoteContent);
 
+// Endpoint to retry a failed note. Using a POST request.
+router.post('/:id/retry', doubleCsrfProtection, notesController.retryNote);
+
 export default router;

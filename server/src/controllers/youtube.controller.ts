@@ -61,6 +61,23 @@ export class YouTubeController {
       );
     }
 
+    const existingFile = await prisma.file.findFirst({
+      where: {
+        userId: userSettings.id,
+        status: 'PROCESSING',
+        metadata: {
+          youtubeLink,
+        },
+      },
+    });
+
+    if (existingFile) {
+      throw new AppError(
+        'This video is already being processed.',
+        HttpStatus.CONFLICT
+      );
+    }
+
     const metadata = await youtubeService.getVideoMetadata(youtubeLink);
     const title = metadata.title;
     const filename = `${title}-${Date.now()}.md`;
@@ -77,6 +94,7 @@ export class YouTubeController {
             channelName: metadata.channelName,
             channelUrl: metadata.channelUrl,
             thumbnail: metadata.thumbnail,
+            youtubeLink,
           },
         },
       },
@@ -105,8 +123,13 @@ export class YouTubeController {
       throw new AppError('jobId is required', HttpStatus.BAD_REQUEST);
     }
 
+    const email = (req as any).user?.email;
+    if (!email) {
+      throw new AppError('Unauthorized', HttpStatus.UNAUTHORIZED);
+    }
+
     const job = await videoQueue.getJob(jobId);
-    if (!job) {
+    if (!job || job.data?.email !== email) {
       throw new AppError('Job not found', HttpStatus.NOT_FOUND);
     }
 

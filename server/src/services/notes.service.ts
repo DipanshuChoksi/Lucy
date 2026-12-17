@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma';
 import { settingsService } from './settings.service';
 import { createStorageAdapter } from './storage/storage.factory';
+import { videoQueue } from '../queues/video.queue';
 import { AppError } from '../errors/app-error';
 import { HttpStatus } from '../constants/http-status';
 
@@ -160,6 +161,50 @@ export class NotesService {
       where: { id: fileId },
       data: { updatedAt: new Date() },
     });
+  }
+
+  async retryNote(email: string, fileId: number) {
+    const { user, file } = await this.getStorageContext(email, fileId);
+
+    if (file.status !== 'FAILED') {
+      throw new AppError('Only failed notes can be retried.', HttpStatus.BAD_REQUEST);
+    }
+
+    const youtubeLink = file.metadata?.youtubeLink;
+    if (!youtubeLink) {
+      throw new AppError('Original YouTube link is not available for retry.', HttpStatus.BAD_REQUEST);
+    }
+
+    const updated = await prisma.file.updateMany({
+      where: {
+        id: fileId,
+        userId: user.id,
+        status: 'FAILED',
+      },
+      data: {
+        status: 'PROCESSING',
+        errorMessage: null,
+      },
+    });
+
+    if (updated.count === 0) {
+      throw new AppError('Note is already processing or cannot be retried.', HttpStatus.CONFLICT);
+    }
+
+    const job = await videoQueue.add(
+      'process-video',
+      {
+        fileId: file.id,
+        filename: file.filename,
+        youtubeLink,
+        email,
+        userId: user.id,
+        storageProvider: file.storageType as 'GITHUB' | 'S3',
+      },
+      { jobId: `file-${file.id}` }
+    );
+
+    return { jobId: job.id, fileId: file.id, status: 'PROCESSING' };
   }
 }
 

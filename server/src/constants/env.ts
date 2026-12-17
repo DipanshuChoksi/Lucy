@@ -24,6 +24,8 @@ export enum EnvVar {
 const DEFAULT_REQUIRED_ENV_VARS: EnvVar[] = [
   EnvVar.DATABASE_URL,
   EnvVar.JWT_SECRET_KEY,
+  EnvVar.CSRF_SECRET,
+  EnvVar.ENCRYPTION_KEY,
 ];
 
 /**

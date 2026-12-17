@@ -38,3 +38,4 @@ need to reread the notes. (Create it after you create the notes in folder)
 -  Watch a YouTube playlist or channel and auto-process new videos in the background, or add a 1-click browser extension / mobile share target so users never copy-paste links.
 - Add error tracking using sentry, queue dashboard, and matrices after real users are listed.
 -  add notification show remaining usage
+- Let user highllight the text

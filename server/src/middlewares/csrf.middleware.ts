@@ -7,7 +7,7 @@ export const {
   validateRequest, // Also a convenience if we want to use the function directly
   doubleCsrfProtection, // This is the default CSRF protection middleware
 } = doubleCsrf({
-  getSecret: () => process.env.CSRF_SECRET || "fallback-secret",
+  getSecret: () => process.env.CSRF_SECRET as string,
   cookieName: process.env.NODE_ENV === "production" ? "__Host-psifi.x-csrf-token" : "x-csrf-token",
   cookieOptions: {
     httpOnly: true,

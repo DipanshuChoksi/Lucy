@@ -4,7 +4,7 @@ import { logger } from '../lib/logger';
 
 const ALGORITHM = 'aes-256-gcm';
 // Ensure the key is exactly 32 bytes (256 bits)
-const ENCRYPTION_KEY = Buffer.from(getEnv(EnvVar.ENCRYPTION_KEY, '12345678901234567890123456789012'), 'utf8');
+const ENCRYPTION_KEY = Buffer.from(getEnv(EnvVar.ENCRYPTION_KEY), 'utf8');
 
 export function encrypt(text: string): string {
   const iv = crypto.randomBytes(12);

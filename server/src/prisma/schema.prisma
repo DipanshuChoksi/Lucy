@@ -41,6 +41,7 @@ model FileMetadata {
   channelName String?
   channelUrl  String?
   thumbnail   String?
+  youtubeLink String?
   file        File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { RotateCcw } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import toast from 'react-hot-toast';
@@ -16,6 +17,7 @@ export default function NoteDetailPage() {
   const [draftContent, setDraftContent] = useState<string | null>(null);
   const [savedContent, setSavedContent] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -71,6 +73,20 @@ export default function NoteDetailPage() {
       toast.error(err instanceof Error ? err.message : 'Failed to save note');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleRetry = async () => {
+    if (!id || isRetrying) return;
+    setIsRetrying(true);
+    try {
+      await apiFetch(`/api/notes/${id}/retry`, { method: 'POST' });
+      toast.success('Note queued for retry');
+      window.location.reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to retry note');
+    } finally {
+      setIsRetrying(false);
     }
   };
 
@@ -157,6 +173,15 @@ export default function NoteDetailPage() {
               <p className="text-xs text-ink-subtle mt-1">
                 {error || 'Status: FAILED — please try submitting the video again.'}
               </p>
+              <button
+                type="button"
+                onClick={handleRetry}
+                disabled={isRetrying}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary hover:bg-primary-hover px-3.5 py-1.5 text-xs font-medium text-on-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <RotateCcw size={13} className={isRetrying ? 'animate-spin' : ''} />
+                <span>{isRetrying ? 'Retrying...' : 'Retry'}</span>
+              </button>
             </div>
           ) : (
             <MarkdownEditor

@@ -114,6 +114,21 @@ export class NotesController {
     const file = await notesService.updateNoteContent(email, idValidation.id, req.body.content);
     return sendSuccess(res, { file }, 'Note updated successfully.');
   });
+
+  retryNote = asyncHandler(async (req: Request, res: Response) => {
+    const email = (req as any).user?.email;
+    if (!email) {
+      throw new AppError('Unauthorized', HttpStatus.UNAUTHORIZED);
+    }
+
+    const idValidation = validateNoteId(req.params.id);
+    if (!idValidation.isValid || idValidation.id === undefined) {
+      throw new AppError(idValidation.error || 'id is required', HttpStatus.BAD_REQUEST);
+    }
+
+    const result = await notesService.retryNote(email, idValidation.id);
+    return sendSuccess(res, result, 'Note queued for retry.', HttpStatus.ACCEPTED);
+  });
 }
 
 export const notesController = new NotesController();
